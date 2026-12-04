@@ -1,0 +1,63 @@
+{
+  "name": "E-bike Smart Charge",
+  "version": "1.0.0-rc.1",
+  "min_firmware": "2.2.0",
+  "device_models": [
+    "S3PL-30110EU"
+  ],
+  "http_endpoints": 5,
+  "resources": {
+    "WEB_HTML": {
+      "bytes": 6921,
+      "gzip_bytes": 2233,
+      "sha256": "026f97989cd4f305739c1706c3b995282a67b6466901b8fc067ae9b01766d17e"
+    },
+    "WEB_CSS": {
+      "bytes": 8492,
+      "gzip_bytes": 2504,
+      "sha256": "dd39ade0fc3cbb2b1c3d514490139499c3a8803d251af3ed34e5bf6a6814022f"
+    },
+    "WEB_JS0": {
+      "bytes": 3488,
+      "gzip_bytes": 1494,
+      "sha256": "163bd0c009b07e71c449e2d5da80fc99b7cf12bd7e772bf091b99861eb953bc8"
+    },
+    "WEB_JS1": {
+      "bytes": 5668,
+      "gzip_bytes": 2132,
+      "sha256": "348725f2917bcefc2dba4659254a6a2ff79a67b7f0ad83b4bf07ca228e0800df"
+    },
+    "WEB_JS2": {
+      "bytes": 5769,
+      "gzip_bytes": 2421,
+      "sha256": "accb3b3e34baa2ab8f80bc88c4b2f1fac88b488918cebdd7c093cdd0535d4b1d"
+    },
+    "WEB_JS3": {
+      "bytes": 4546,
+      "gzip_bytes": 1745,
+      "sha256": "79c6296b2f15257b86a65dfe2d775d1b2a5c8e734cb35c3f742e3867a14b27ef"
+    }
+  },
+  "files": {
+    "dist/Ebike_Smart_Charge.js": {
+      "bytes": 51672,
+      "sha256": "9c11b9cc709e2228f5c139d86ed0070f0ef6d0bd85a85ea016bb6e542c021647"
+    },
+    "preview.html": {
+      "bytes": 45144,
+      "sha256": "7ffea270b4d6f283a1a640a1b3de5f4700279c99dc4079dbd4601d4100638e4b"
+    },
+    "ui/assets/icon-180.png": {
+      "bytes": 767,
+      "sha256": "a84e071453098c68542628d2191e2c44ba9263c496a1e6dc0ca8ec38ccf075de"
+    },
+    "ui/assets/icon-192.png": {
+      "bytes": 856,
+      "sha256": "b8036979473a7cfb83c418f3e3f30923dd2c0205bf14057a76cea2b78821c0f6"
+    },
+    "ui/app.webmanifest": {
+      "bytes": 274,
+      "sha256": "5cbca847caad20331287c94c59a3f264a967af5ca1a33ce0cfcc5c648809d145"
+    }
+  }
+}

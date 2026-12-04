@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+artifacts/
+*receipt*.json
+*backup*.json
+*.log
+.env
+.env.*
+Thumbs.db
+.DS_Store

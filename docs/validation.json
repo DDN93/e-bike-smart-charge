@@ -1,0 +1,30 @@
+{
+  "version": "1.0.0-rc.1",
+  "controller_icon_release_tests": 61,
+  "ui_assertions": 364,
+  "installer_tests": 12,
+  "result": "PASS",
+  "hardware_test_of_this_public_binary": false,
+  "files": {
+    "dist/Ebike_Smart_Charge.js": {
+      "bytes": 51672,
+      "sha256": "9c11b9cc709e2228f5c139d86ed0070f0ef6d0bd85a85ea016bb6e542c021647"
+    },
+    "preview.html": {
+      "bytes": 45144,
+      "sha256": "7ffea270b4d6f283a1a640a1b3de5f4700279c99dc4079dbd4601d4100638e4b"
+    },
+    "ui/assets/icon-180.png": {
+      "bytes": 767,
+      "sha256": "a84e071453098c68542628d2191e2c44ba9263c496a1e6dc0ca8ec38ccf075de"
+    },
+    "ui/assets/icon-192.png": {
+      "bytes": 856,
+      "sha256": "b8036979473a7cfb83c418f3e3f30923dd2c0205bf14057a76cea2b78821c0f6"
+    },
+    "ui/app.webmanifest": {
+      "bytes": 274,
+      "sha256": "5cbca847caad20331287c94c59a3f264a967af5ca1a33ce0cfcc5c648809d145"
+    }
+  }
+}

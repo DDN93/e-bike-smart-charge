@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Local e-bike charging targets for Shelly Plug M Gen3 EU. English manual and simulated demo."><title>User manual · E-bike Smart Charge</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="site.css"></head><body><header><nav><strong class="brand"><img src="icon.png" alt="">E-bike Smart Charge</strong><a href="index.html">Overview</a><a href="manual.html">Manual</a><a href="demo.html">Try the demo</a></nav></header><main><h1 id="e-bike-smart-charge-user-manual">E-bike Smart Charge — user manual</h1>
+<p>Version 1.0.0-rc.1 · English public release candidate</p>
+<h2 id="1-what-you-need">1. What you need</h2>
+<ul>
+<li>Shelly Plug M Gen3 EU, model <code>S3PL-30110EU</code>.</li>
+<li>Official stable firmware 2.2.0 or later, with Scripts available and power/energy readings working. Later firmware is not automatically considered tested.</li>
+<li>A compatible e-bike battery and its correct charger. The app switches AC power to that charger.</li>
+<li>A phone or computer connected to the same local network as the plug, or to its own Wi-Fi access point.</li>
+</ul>
+<p>This release is limited to that exact plug model. Review existing automations, schedules, actions and other integrations that can switch its output before dedicating it to charging. The official device documentation says scripting is available when Matter is disabled. Review existing Matter integrations first; the installer does not disable Matter or reset the device.</p>
+<h2 id="2-install-on-a-new-plug">2. Install on a new plug</h2>
+<p>Physically disconnect the charger from the Shelly and leave its relay off throughout installation and restart checks.</p>
+<p>Download and extract the complete release ZIP. Keep the folder structure intact. With Python 3.9+ installed, open a terminal in the extracted folder:</p>
+<pre><code>python tools/install.py --host 192.168.33.1 --check
+python tools/install.py --host 192.168.33.1 --install</code></pre>
+<p>The address above is the standard direct-access address. On a home LAN, replace it with the address shown by your router or the Shelly interface. The check command reads compatibility and state without changing configuration.</p>
+<p>Installation refuses an unsupported model, old firmware, enabled Matter, an already running script, an existing script with the same name or an on relay. It preserves native power/current/voltage protection limits, saves the previous output configuration locally, creates a new script and uploads the complete bundle in small UTF-8 chunks. It compares all code read back from the plug with the release file, starts the service and checks its web assets. If successful, it enables automatic script startup and prints the dashboard URL.</p>
+<p>If the plug already has a charging controller, use the update procedure instead. The installer is for new installations and does not migrate or overwrite existing scripts.</p>
+<h2 id="3-install-using-the-shelly-browser-interface">3. Install using the Shelly browser interface</h2>
+<p>Open the native Shelly web interface, then Scripts. Create a script named <strong>E-bike Smart Charge</strong>, paste the complete contents of <code>dist/Ebike_Smart_Charge.js</code>, save it and start it. Enable <strong>Run on startup</strong>. Note the assigned script ID.</p>
+<p>Open <code>http://&lt;plug-ip&gt;/script/&lt;script-id&gt;/ui</code>, replacing both placeholders. There is no trailing slash after <code>ui</code>. A script with ID 7, for example, uses <code>/script/7/ui</code>.</p>
+<p>The controller must show Ready and Plug off. Check that the script remains running without errors after the full page loads. Restart with the charger still disconnected, then check those states again. Do not reconnect the charger until these checks pass.</p>
+<p>The file <code>preview.html</code> and the website demo are simulations. They are never installed as the Shelly controller.</p>
+<h2 id="4-set-up-your-battery-and-charger">4. Set up your battery and charger</h2>
+<p>Open Settings before your first charge. The initial values are unconfirmed examples. Replace them using your own labels.</p>
+<table><thead><tr><th>Field</th><th>Enter</th><th>Accepted range</th></tr></thead><tbody>
+<tr><td>Nominal battery voltage</td><td>Battery nominal voltage, not charger maximum output voltage</td><td>24–72 V</td></tr>
+<tr><td>Battery capacity</td><td>Rated battery capacity</td><td>5–60 Ah</td></tr>
+<tr><td>Charger output current</td><td>Charger DC output current</td><td>0.5–10 A</td></tr>
+<tr><td>Estimated efficiency</td><td>Estimated AC-to-battery energy efficiency</td><td>70–100%</td></tr>
+<tr><td>Full-charge time limit</td><td>Maximum duration after charging actually starts</td><td>1–12 hours</td></tr>
+</tbody></table>
+<p>The initial 90% efficiency is an estimate, not a measured value or a specification taken from a label. Check <strong>I checked the battery and charger labels</strong>, then Save settings. Changing physical label values clears their confirmation in the interface. Starting remains blocked until valid settings are saved and confirmed.</p>
+<p>Full-charge defaults are an 8-hour maximum and low-power stopping disabled. Keep low-power stopping disabled until the actual charger behaviour has been observed. If used, its threshold is 1–20 W and its continuous hold time is 10–60 minutes; the controller also enforces its existing minimum full-charge duration.</p>
+<h2 id="5-start-or-schedule-a-charge">5. Start or schedule a charge</h2>
+<p>Connect the correct charger and battery according to their manufacturer instructions. Read the current percentage on the bike immediately before preparing the session.</p>
+<ol>
+<li>Open Charge and enter the fresh starting percentage.</li>
+<li>Choose Storage 50%, Daily use 80%, Longer range 90%, Custom 30–95% or Full charge.</li>
+<li>Choose Now or a delay of 30, 60, 90 or 120 minutes. Custom accepts whole minutes from 1 to 240.</li>
+<li>Press Start charging or Schedule charging, as shown.</li>
+</ol>
+<p>A target must exceed the starting percentage. The plug cannot discharge a battery to a lower storage target. While waiting, the relay stays off and the interface shows Starting in. Press Cancel start to cancel the schedule. The charging timer and energy baseline begin at actual switch-on, not when the schedule is created.</p>
+<p>During charging, Stop charging requests switch-off. Wait until Plug off is confirmed. An unconfirmed command may have reached the plug: reconnect and read the state before repeating it.</p>
+<p>The countdown continues on the plug if you close the browser or leave with the phone. A delay is a convenience; it does not measure battery temperature or certify that a battery is ready to charge.</p>
+<h2 id="6-understand-the-estimates">6. Understand the estimates</h2>
+<p>For partial targets, the initial AC energy per percentage point is:</p>
+<pre><code>k = nominal battery voltage × capacity in Ah / (100 × estimated efficiency)
+target AC Wh = (target percentage − starting percentage) × k
+estimated battery Wh added = measured AC Wh × session efficiency</code></pre>
+<p>The energy cutoff uses measured AC Wh. Estimated time initially uses nominal capacity/current, then follows observed charger power. The trend chart shows predicted finish-time change relative to the first recorded estimate. Its values can move as power changes; this does not change the fixed session target or native maximum timer.</p>
+<p>The app does not read the BMS, cell voltages or battery temperature. The starting percentage is manually supplied. Capacity ageing, charger losses and percentage display accuracy affect estimates. Full-charge mode leaves charge regulation to the charger and uses a time limit; it does not claim to measure 100% SOC or perform balancing itself.</p>
+<h2 id="7-improve-an-estimate-after-charging">7. Improve an estimate after charging</h2>
+<p>After an eligible partial charge ends, the status card offers a field for the percentage actually shown on the bike. The session must have started, ended by target or manual stop, gained at least 20 percentage points and finish no higher than 90%. The measured energy and battery profile must also pass plausibility checks.</p>
+<p>Enter the measured final percentage and use Save and improve estimate. The same session cannot be counted twice. Calibration is weighted across accepted sessions and is saved on the plug. Settings contains Reset initial estimate when calibration is present. Changing the battery profile resets its calibration.</p>
+<h2 id="8-use-the-plug-without-a-router">8. Use the plug without a router</h2>
+<p>In the native Shelly interface, enable its access point and protect it with a strong password of your own. Keep any working router connection if you still need it. Wi-Fi setup and passwords are not changed by this project installer.</p>
+<p>On the phone, connect to the Wi-Fi network named on your plug, normally <code>ShellyPlugMG3-XXXXXXXXXXXX</code>. Keep that connection if the phone reports no Internet. Open <code>http://192.168.33.1/script/&lt;script-id&gt;/ui</code>, replacing the script ID.</p>
+<p>The service needs neither Internet nor network time to run a session. The phone must reconnect to the Shelly network before it can view or control a plug that is out of router range. A Home shortcut does not select Wi-Fi automatically.</p>
+<h2 id="9-add-the-project-icon-to-your-phone-home-screen">9. Add the project icon to your phone Home screen</h2>
+<p>Open the actual local dashboard while connected to the plug, then add it to Home. On Android/Chrome, use the menu and Add to Home screen/Create shortcut. On iPhone/Safari, use Share and Add to Home Screen. Menu wording varies by browser version.</p>
+<p>The local page supplies the project battery icon in both 180×180 and 192×192 sizes. If an old shortcut keeps another icon, remove that shortcut and recreate it. Android may retain a small browser badge. No app-store download is required.</p>
+<p>Create the shortcut using the direct-access address if you will use it away from your router. A shortcut made with a home-LAN address will not automatically change to the direct-access address.</p>
+<h2 id="10-power-loss-shutdown-and-restart">10. Power loss, shutdown and restart</h2>
+<p>The service is designed to start with the relay off. Keep native Auto ON disabled. The controller configures native automatic switch-off as a separate duration limit and uses a short idle timer outside sessions.</p>
+<p>Power loss or service restart cancels a waiting or active session. Charging never resumes automatically. Compatible battery settings, calibration and the last session summary persist in the same script slot. Detailed chart points live in RAM and are lost after restart; the app does not invent a replacement chart.</p>
+<p>When storing or unplugging the plug normally, first stop or cancel the session and confirm Plug off. Reconnecting AC power should start the service when Run on startup is enabled; it should not start a charging session.</p>
+<h2 id="11-update-while-keeping-your-settings">11. Update while keeping your settings</h2>
+<p>Stop or cancel any session, confirm Plug off and physically disconnect the charger. Save a copy of the current code and relevant configuration first. Stop the existing script, replace its complete code with the new <code>dist/Ebike_Smart_Charge.js</code>, save and start it <strong>in the same script ID</strong>. Keep Run on startup enabled.</p>
+<p>Do not delete the slot, create a duplicate or use the new-installation installer to update. Settings, calibration and summary are stored in that slot. Read release notes before changing versions: storage compatibility must be stated by the new release. This first public release provides no automatic migration from another product.</p>
+<p>After updating, check Ready, Plug off, correct settings, no session and script running without errors. Load the whole interface, then perform a restart check before reconnecting the charger. To roll back, restore the saved code in the same slot if the release notes confirm storage compatibility.</p>
+<h2 id="12-troubleshooting">12. Troubleshooting</h2>
+<table><thead><tr><th>Symptom</th><th>Check</th></tr></thead><tbody>
+<tr><td>Scripts unavailable</td><td>Correct model, stable firmware and Matter configuration</td></tr>
+<tr><td>Page not found</td><td>Current IP, correct script ID, running script and exact <code>/ui</code> path</td></tr>
+<tr><td>Plug unreachable</td><td>Phone Wi-Fi, local routing and the browser page address</td></tr>
+<tr><td>Start disabled</td><td>Fresh valid percentage, higher target, confirmed saved labels and Ready state</td></tr>
+<tr><td>Stops for a time limit</td><td>Battery capacity/current settings and charger behaviour; the target may not have been reached</td></tr>
+<tr><td>No load or load lost</td><td>Charger power and physical connections; do not keep restarting without checking</td></tr>
+<tr><td>Switch-off not confirmed</td><td>Physically disconnect the charger and inspect the plug before retrying</td></tr>
+<tr><td>Memory error after editing assets</td><td>Use the complete built release; do not paste uncompressed web resources into the controller</td></tr>
+</tbody></table>
+<h2 id="13-network-and-project-limits">13. Network and project limits</h2>
+<p>Use a protected Wi-Fi access point or a trusted local LAN. The dashboard uses local HTTP and a per-boot request token with origin checks; this is not an Internet-facing authentication service. Do not publish the device endpoint through router port forwarding. GitHub Pages hosts only documentation and a simulation, never the real controller.</p>
+<p>The controller reacts to invalid measurements, detected plug errors, unexpected switch-on and abnormal load conditions, but software cannot guarantee physical disconnection after a welded relay or hardware failure. Use the correct charger and follow the battery, charger and plug manufacturer instructions. The project is not a replacement for their protections.</p>
+<h2 id="14-validation-status-and-sources">14. Validation status and sources</h2>
+<p>The public English release candidate is tested with simulated controller, browser DOM and installer environments. Its rendered demo is reviewed separately in a browser. A preceding build using the same charging algorithms was checked on a Plug M Gen3 EU with firmware 2.2.0. The English public binary and every possible battery/charger combination have not been independently hardware-certified. Observe the first real cycle.</p>
+<ul>
+<li><a href="https://us.shelly.com/blogs/documentation/shelly-plug-m-gen3">Official Shelly Plug M Gen3 documentation</a></li>
+<li><a href="https://shelly-api-docs.shelly.cloud/gen2/Scripts/APIs/HTTPServer/">Official script HTTP endpoint documentation</a></li>
+<li><a href="https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Script/">Official Shelly Script component documentation</a></li>
+</ul>
+<p>Independent community project. The source and project icon use the MIT license.</p></main><footer>Independent community project · MIT license · The online demo uses simulated data.</footer></body></html>

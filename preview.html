@@ -1,0 +1,450 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#174a3b"><title>E-bike Smart Charge · 1.0.0-rc.1</title><style>:root{
+  color-scheme:light;
+  --font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --bg:#f4f5ef;--ink:#172e29;--muted:#60716b;--green:#185c47;
+  --pale:#e7efe6;--line:#dce4dc;--red:#a73831;
+  font-family:var(--font);font-size:14px;font-weight:400;line-height:1.5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink)}
+button,input,select{font-family:var(--font);font-size:16px;font-weight:600;line-height:1.4;color:var(--ink)}
+button,input,select,summary{outline-offset:4px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #6b9b74}
+button{cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px 16px;min-height:48px}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{display:block;width:100%;min-width:0;min-height:48px;padding:12px;border:1px solid #b9c9bd;border-radius:10px;background:#fff;font-variant-numeric:tabular-nums}
+input::placeholder{font-family:var(--font);font-size:16px;font-weight:600;opacity:1;color:#87968e}
+input:disabled,select:disabled{background:#f1f3ee}
+input[type=checkbox]{appearance:auto;width:20px;height:20px;min-width:20px;min-height:20px;padding:0;margin:0;accent-color:var(--green)}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:30px;font-weight:600;line-height:1.2;letter-spacing:-.6px}
+h2{font-size:18px;font-weight:600;line-height:1.35}
+h3{font-size:14px;font-weight:600;line-height:1.5}
+strong{font-weight:600}
+label{display:block;font-size:14px;font-weight:400;line-height:1.5;margin:0 0 8px}
+fieldset{margin:0;padding:0;border:0;min-width:0}
+.shell{width:min(1080px,100%);margin:0 auto;padding:32px 28px}
+header,.brand,.cardHead,.progressHead,.inline{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{min-width:0}
+.brand{justify-content:flex-start;gap:12px;min-width:0}
+.brand strong,.brand div>span{display:block}
+.brand strong{font-size:12px;font-weight:600;letter-spacing:1.5px}
+.brand div>span{font-size:18px;font-weight:600;line-height:1.3}
+.mark{display:grid;place-items:center;flex:none;width:42px;height:42px;background:var(--green);color:white;border-radius:14px;font-size:24px;font-weight:600}
+.connection{max-width:180px;padding:7px 11px;background:#e8ece6;border:1px solid var(--line);border-radius:24px;color:var(--muted);font-size:12px;text-align:center;line-height:1.4}
+.connection.online:before{content:"";display:inline-block;width:7px;height:7px;background:#36734e;border-radius:50%;margin-right:7px}
+.connection.offline{color:#8f392d;background:#f9eae4}
+.banner{padding:14px 16px;margin-top:22px;border:1px solid #d5bd85;border-radius:12px;background:#fff6dd;color:#684e14;font-size:14px;line-height:1.5}
+.banner.error{color:#892e2a;background:#feeeea;border-color:#e2b2a8}
+.demo{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:#e9edf8;color:#32466a;border-color:#cdd7ec}
+.demo strong{font-size:14px}
+.demo button{background:transparent;min-height:44px;padding:9px 12px}
+nav{display:flex;gap:24px;margin:26px 0 28px;border-bottom:1px solid var(--line)}
+nav button{padding:12px 0;background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted)}
+nav button.selected{border-bottom-color:var(--green);color:var(--green)}
+.heading{margin-bottom:24px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:1.5px;color:var(--muted);margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:22px}
+.card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px}
+.cardHead{align-items:flex-start;flex-wrap:wrap;margin-bottom:24px}
+.socInput{position:relative;margin-bottom:22px}
+.socInput input{padding-right:44px}
+.socInput>span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+#customRow,.delayField,#customDelayRow{margin-top:20px}
+.primary{color:white;background:var(--green);border-color:var(--green);width:100%;padding:14px}
+#start{margin-top:24px}
+.stop{width:100%;margin-top:12px;border-color:#e0c3ba;color:var(--red)}
+.textButton{display:block;background:transparent;border:0;color:var(--green);padding:10px 0;text-align:left}
+#setupLink{margin-top:12px}
+.pill{padding:6px 10px;border:1px solid var(--line);border-radius:20px;color:var(--muted);font-size:12px;line-height:1.4;white-space:nowrap}
+.pill.on{background:var(--pale);color:var(--green);border-color:#b9d1bb}
+.monitor{background:#fbfdf9}
+.stateLine{color:var(--green);font-size:14px;margin-bottom:18px}
+.progressHead{align-items:baseline;margin-bottom:16px}
+.progressHead>span{font-size:14px;color:var(--muted)}
+.progressHead>strong{font-size:44px;font-weight:600;letter-spacing:-1px;line-height:1;font-variant-numeric:tabular-nums}
+.track{height:10px;background:#e6ece2;border-radius:20px;overflow:hidden}
+.track>div{height:100%;width:0;background:var(--green);border-radius:20px;transition:width .6s}
+.energyPanel{margin-top:26px}
+.energyPanel h3{margin-bottom:12px}
+.energyValues{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:12px}
+.energyValues>div:last-child{text-align:right}
+.energyValues span,.metrics span{display:block;color:var(--muted);font-size:14px;line-height:1.5}
+.energyValues strong,.metrics strong{display:block;margin-top:4px;font-size:24px;font-weight:600;line-height:1.3;letter-spacing:-.3px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.energyTrack.neutral>div{width:0!important}
+.energyPanel.stale{opacity:.65}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px;padding-top:24px;margin-top:24px;border-top:1px solid var(--line)}
+.note{font-size:14px;line-height:1.5;color:var(--muted);margin:16px 0}
+.warning{color:#805b20;background:#fff6dd;border-radius:10px;padding:10px 12px}
+.deviceMessage{font-size:14px;line-height:1.5;color:var(--green);background:#eef4e9;border-radius:10px;padding:12px;margin-top:20px}
+details{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+summary{cursor:pointer;font-size:16px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+details[open]>summary{margin-bottom:20px}
+.configGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:22px 20px;margin-top:22px}
+.configGrid label{display:flex;flex-direction:column;align-self:stretch;gap:8px;margin:0;min-width:0}
+.configGrid label>span{display:block;overflow-wrap:anywhere}
+.configGrid input{margin-top:auto}
+.check{display:flex;align-items:flex-start;gap:12px;margin:24px 0;font-size:14px;font-weight:400;line-height:1.5}
+.check input{flex:none;margin-top:1px}
+.check span{min-width:0}
+.configActions{display:flex;flex-direction:column;align-items:flex-start;gap:16px;margin-top:24px}
+.configActions .primary{margin:0}
+#configForm,.calibration{max-width:760px}
+#saveConfig{max-width:340px}
+.calibration{margin-top:22px}
+.calibration .textButton{margin-top:16px}
+.calibrationFeedback{margin-top:24px;padding-top:24px;border-top:1px solid var(--line)}
+.calibrationFeedback h3{font-size:16px;margin-bottom:16px}
+.calibrationHint{margin-top:10px;color:var(--muted)}
+.calibrationSaved{margin-top:12px;color:var(--green)}
+.calibrationError{margin-top:12px;color:var(--red)}
+.inline{align-items:stretch;gap:12px}
+.inline input{width:110px;flex:none}
+.inline button{flex:1}
+.charts{margin-top:22px;padding:22px 26px}
+.charts>summary{font-size:18px}
+.charts figure{margin-top:20px;min-width:0}
+.charts figcaption{font-size:14px;font-weight:600;line-height:1.5;margin-bottom:14px}
+.charts figcaption span{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:3px}
+canvas{display:block;width:100%;height:220px}
+[hidden]{display:none!important}
+@media(max-width:720px){
+ .shell{padding:24px 18px}.grid{grid-template-columns:1fr;gap:18px}.card{padding:22px;border-radius:18px}
+ header{gap:12px}.brand{gap:10px}.brand div>span{font-size:16px}.mark{width:38px;height:38px;font-size:22px}.connection{max-width:140px}
+ nav{margin:24px 0}.heading{margin-bottom:22px}.configGrid{gap:20px 16px}.charts{padding:22px}#saveConfig{max-width:none}
+}
+@media(max-width:400px){
+ .shell{padding:22px 14px}.card{padding:20px}.configGrid{grid-template-columns:1fr}.connection{max-width:130px}
+ .inline{flex-direction:column}.inline input{width:100%}.demo button{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.track>div{transition:none}}
+</style><meta name="application-name" content="E-bike Smart Charge"><meta name="apple-mobile-web-app-title" content="E-bike Smart Charge"><link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAMAAABlApw1AAAAD1BMVEUXSjtRd2yLpJ3F0s7///84a8HSAAADBElEQVR42u2d0XLqMAxEV5L//5svMLc0TJtQy7GjZXZfGYjOWHGwtY7QDhTujot1CyGOYsTuJ24oI/NegErRHzP8CuAoKf8jQNHwdxB+AIShsCzeAZQO/4FwCBDl4/8xCC8AAQrFHgBJ/K8EIIz/hQCM8W8JQBn/hgCc8X8TgGX+33segDT+JwE4E+g7icA6AF9DgOL/P9/+N30AgFRfAM4K4P8BAOIhAPEAPIYApFPQcyICcwbdcwjMGXTPITBn0D2HQJ1BtxxCcAMEnBvABXA5gCRJkiRJkiRJkiRJkiThnXHw0ME5qphslfS2QL7QbTdpGGyN1W6ijDz+KQRL459BEGsBgnL+mTkXrTG1b+3ps+6AyRXZWRfyZb5qm5NDsc6W71Nu44XGdptyE8y5sxZea/RHjR2gkQMEOYA3bgDrmxPrAUTf86McgDduAGvkAI0cIMgBrJEDNHKAIAewzN/w57X8xDVIDsBSC9znkuzMtVkOIIYATl3fp34qucVQBsAaOUAkN9+qAGTjrwJg6c3PIgD57ecaAJHfPi8BYAPb/xUAbGT3vwJAjFQvCgD4UPXleoB3CVT+SRxj9bvLAXyw/ng1gI0W764GGC6fXgwQw+XfOguaX5IKlADeVzqtB9BZ+i0H0Fv5LQfQW/gtB9BbuK4G4L1fLbSxtX0wGOPW4uarRlvg8I+o0AS4KzRBbPbwfudPvRKTEQNYwiRVCsATJq9SABnrWyUAz1j3KgFEkHvmUi7HQgA5l7Jslx9pfKW3HtObv+nt9/QHIPiPoNAfAuI/hkV/EI7/KCL/YVD+47gfcCBakiRJkiRJkiRJkiQJ6kCgFhaFAOjbuNA30uFvZUTfTIq+nRd/QzX6lnb0TQX52zrSN9bkb21K31yWv70vfYNl/hbX/E3G6du8kxFsXv7TGAk2ng00QoKt5wSNj+DFM4NVdqNZ1iusMXzNM79hoedrivMNq21fZ9vesN65dq5rb+dVEPXsa7ZjOtx/l0UlBtu3TOLYR+iXZ9MthEOv5D+o40vRyOs6YwAAAABJRU5ErkJggg=="><link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAMAAAAKE/YAAAAAD1BMVEUXSjtRd2yLpJ3F0s7///84a8HSAAACq0lEQVR42u2d227CQAxEfdn//+a2QEsohHaX3dhHeB6RaI+sJCT2xCNtV26mEiQ1830y2fk8jndL3gPtCYgv3P5P6DzIe9iSG/kx9m/odMgn7KfQLknl+9AmaWV70CqJpY+hUzPfUAuFeUstGOYNteQ/B+/PRkl+rXt45btAC0RbaKVA6xXaBSP/gVYOtH5Dgwp9LrWwCn0utcAKfSq1wAp9KrVwrtHXa7UwfsBvf8yFdnR8HR+COzo+jw9xHrSL8aCNCa08aCByqVQqlUqlUqlUKpVKb6RPX9ESHe3LmSTjIS/C1rZcDmSeTn0I82zqdpBslXtoqVYUepGT82oqtfmF1vX+tel/cWUne/r/OMJmqLOPj0M8TpmglQhtQGgDQmsDQjsQ2hsPWhsQugGhHQitDQjdeQOUAto7bzUzQFvjQWsbhdZJbzUNQPsw9Kwn835oa6PQ055xu6G1AaG3nYx7aUpoH2kjBUPrUOsrGPp5D0lTQvsQcyy0jTGHQutoVzQS2kf7z4HQNtwzj4PW8eZzHLSPnYSh0C8wh0HrK+OUKOiXBldB0A8G5x3DtvBb05FngTTQ3jFhSgPdMxXLAm09X8wC7T3P1Vmgu3oB8S2E7dEx2KwJavX2dSAztXphc0TrG3Xn6U87bMxsnWdTlqa64wb6vd6NJJMAxVknvNcjk2J84TyTijnQWeNAO5Aq2sMUDc2yuCHNhEjbpmyWsy5eXmpvbkVGmr6Z9nrkiwzMV0b+HGq+Lj12rfKMKq+8R1jzvlltoCmVSqVSqVQqlUql0pttNtXa1XsYNHKVM3JpNnM9OXIRPHLlPjPcABkjgQzsYEajIENomHE/yGAlZoQVMywMGcvGDMBjRg0yQx2Z8ZnMoFJmJCwzfBcac8wMlIZGd0ND0rPH0X8A+UNCjG/g/WQAAAAASUVORK5CYII="></head><body><div class="shell"><header><div class="brand"><span class="mark" aria-hidden="true">E</span><div><strong>E-BIKE</strong><span>Smart Charge</span></div></div><div class="connection" id="connection" role="status">Connecting…</div></header><aside id="demoBanner" class="banner demo" aria-label="Preview with simulated data" hidden><strong>Preview</strong><button type="button" id="advance">Advance 15 minutes</button></aside><div id="notice" class="banner" role="status" aria-live="polite" hidden></div><nav aria-label="Sections"><button id="tabCharge" class="selected" type="button" aria-pressed="true">Charge</button><button id="tabConfig" type="button" aria-pressed="false">Settings</button></nav><main><section id="chargeView"><div class="heading"><p class="eyebrow">E-BIKE CHARGING</p><h1>Your next ride starts here.</h1></div><div class="grid"><section class="card controls" aria-labelledby="planTitle"><div class="cardHead"><h2 id="planTitle">Plan your charge</h2></div><form id="chargeForm"><fieldset id="chargeFields"><label for="soc">Starting charge (%)</label><div class="socInput"><input id="soc" type="number" min="0" max="100" step="1" placeholder="50" inputmode="numeric" required><span aria-hidden="true">%</span></div><label for="mode">Mode</label><select id="mode"><option value="storage">Storage · 50%</option><option value="daily" selected>Daily use · 80%</option><option value="extended">Longer range · 90%</option><option value="custom">Custom</option><option value="full">Full charge · 100%</option></select><div id="customRow" hidden><label for="customTarget">Target (%)</label><input id="customTarget" type="number" min="30" max="95" step="1" value="70" inputmode="numeric"></div><div class="delayField"><label for="delay">Start in</label><select id="delay"><option value="0" selected>Now</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="90">1 hour 30 minutes</option><option value="120">2 hours</option><option value="custom">Custom</option></select></div><div id="customDelayRow" hidden><label for="customDelay">Delay (minutes)</label><input id="customDelay" type="number" min="1" max="240" step="1" value="60" inputmode="numeric" required disabled></div></fieldset><button id="start" class="primary" type="submit" disabled>Start charging</button></form><button id="stop" class="stop" type="button" disabled>Stop charging</button><button id="setupLink" class="textButton" type="button" hidden>Set up battery</button></section><section class="card monitor" aria-labelledby="monitorTitle"><div class="cardHead"><h2 id="monitorTitle">Charging status</h2><span id="relay" class="pill">Plug —</span></div><p id="stateLabel" class="stateLine">Waiting</p><div class="progressHead"><span>Estimated charge</span><strong id="estimated" aria-label="Estimated charge">—</strong></div><div class="track" role="progressbar" aria-label="Estimated charge" aria-valuemin="0" aria-valuemax="100" id="progress"><div id="fill"></div></div><section id="energyPanel" class="energyPanel" aria-labelledby="energyTitle"><h3 id="energyTitle">Energy added · estimated</h3><div class="energyValues"><div><span>Added</span><strong id="energyAdded">—</strong></div><div><span>Target</span><strong id="energyTarget">—</strong></div></div><div id="energyProgress" class="track energyTrack" role="progressbar" aria-label="Estimated energy added versus target"><div id="energyFill"></div></div></section><div class="metrics"><div><span>Starting charge</span><strong id="initialSoc">—</strong></div><div><span>Target</span><strong id="monitorTarget">—</strong></div><div><span>Elapsed time</span><strong id="elapsed">—</strong></div><div><span id="etaLabel">Estimated time remaining</span><strong id="eta">—</strong></div></div><p id="etaWarning" class="note warning" hidden>Time limit before target.</p><p id="deviceMessage" role="status" class="deviceMessage" hidden></p><section id="calibrationPanel" class="calibrationFeedback" aria-labelledby="calibrationTitle" hidden><h3 id="calibrationTitle">Improve the next estimate</h3><form id="calibrationForm"><label for="finalSoc">Final charge shown on the bike (%)</label><div class="inline"><input id="finalSoc" type="number" min="20" max="90" step="1" placeholder="%" inputmode="numeric" aria-describedby="calibrationHint calibrationError" required><button id="calibrate" class="primary" type="submit" disabled>Save and improve estimate</button></div><p id="calibrationHint" class="calibrationHint" hidden></p></form><p id="calibrationSaved" class="calibrationSaved" role="status" hidden></p><p id="calibrationError" class="calibrationError" role="alert" hidden></p></section></section></div><details id="chartPanel" class="card charts" hidden><summary>Charging trend</summary><p id="historyNote" class="note" role="status" hidden></p><figure id="forecastFigure"><figcaption>Predicted finish-time change <span>− earlier · + later</span></figcaption><canvas id="chartForecast" role="img" aria-label="Predicted finish-time change in minutes from the initial estimate"></canvas></figure></details></section><section id="configView" hidden><div class="heading"><h1>Settings</h1></div><form id="configForm" class="card"><fieldset id="configFields"><h2>Battery and charger</h2><div id="configInputs" class="configGrid"></div><label class="check"><input id="confirmed" type="checkbox"><span id="confirmationText"></span></label><details id="advancedSettings"><summary>Full charge · 100%</summary><div id="fullTimeInputs" class="configGrid"></div><label class="check"><input id="fullEndEnabled" type="checkbox"><span>Also stop when power stays low</span></label><div id="lowPowerFields" hidden><div id="lowPowerInputs" class="configGrid"></div></div></details></fieldset><div class="configActions"><button id="saveConfig" class="primary" type="submit">Save settings</button></div></form><details id="calibrationSettings" class="card calibration" hidden><summary>Manage estimate</summary><button id="resetCalibration" type="button" class="textButton" disabled>Reset initial estimate</button></details></section></main></div><script>/* Browser-only simulation. Never embedded in the device script. */
+window.ESC_DEMO = (() => {
+  'use strict';
+  const mock={ok:true,version:'1.0.0-rc.1',token:'demo',ready:true,state:'idle',message:'Ready',relay:false,telemetry:{powerW:0,currentA:0,voltageV:230,totalWh:0},config:{voltage:48,capacityAh:20,chargerA:3,efficiency:.9,k:960/90,confirmed:false,fullMaxHours:8,fullEndEnabled:false,endPowerW:5,endHoldMin:20},session:null,last:null,calibration:{samples:0,source:'nominal'}};
+  let points=[],serial=0,intervalSec=60,downsampled=false,etaBuckets=[],etaLastSample=-1,lastSample=0;
+  const copy=value=>JSON.parse(JSON.stringify(value));
+  const powerAt=seconds=>seconds<1800?170:seconds<3600?120:170;
+  const active=()=>['waiting','starting','charging','stopping'].includes(mock.state);
+  function eta(){
+    const s=mock.session;if(!s)return;
+    if(!mock.relay){s.etaSec=s.stopReason==='ENERGY_TARGET'?0:null;s.etaReason='ended';return;}
+    if(s.mode==='full'){s.etaSec=null;s.etaReason='full';return;}
+    const bucket=Math.floor(s.elapsedSec/30),slot=bucket%6;
+    if(s.elapsedSec>etaLastSample){if(!etaBuckets[slot]||etaBuckets[slot][0]!==bucket)etaBuckets[slot]=[bucket,0,0];etaBuckets[slot][1]+=mock.telemetry.powerW;etaBuckets[slot][2]++;etaLastSample=s.elapsedSec;}
+    if(mock.telemetry.powerW<=10){s.etaSec=null;s.etaReason='low_power';return;}
+    if(s.elapsedSec<60){const profile=s.profile.split('/');s.etaSec=Math.ceil(Math.max(0,s.targetSoc-s.estimatedSoc)/100*Number(profile[1])/Number(profile[2])*3600);s.etaReason='nominal';return;}
+    let watts=0,count=0;
+    etaBuckets.forEach(value=>{if(value&&value[0]>=bucket-5&&value[0]<=bucket){watts+=value[1];count+=value[2];}});
+    const average=count?watts/count:0;s.etaSec=average>10?Math.ceil(Math.max(0,s.budgetWh-s.usedWh)/average*3600):null;s.etaReason=average>10?'observed':'low_power';
+  }
+  function sample(){
+    const s=mock.session;if(!s||!s.started)return;
+    const p=[s.elapsedSec,mock.telemetry.powerW,mock.telemetry.currentA,mock.telemetry.voltageV,s.usedWh,s.estimatedSoc,s.etaSec];
+    if(points.length&&points[points.length-1][0]===p[0])points[points.length-1]=p;else points.push(p);
+    if(points.length>121){points=points.filter((p,i)=>i===0||i%2===0||i===points.length-1);intervalSec*=2;downsampled=true;}
+    lastSample=s.elapsedSec;
+  }
+  function finish(reason){
+    const s=mock.session;if(!s||(!mock.relay&&mock.state!=='waiting'))return;
+    if(mock.state==='waiting')reason='CANCELLED';
+    mock.state=reason==='ENERGY_TARGET'?'completed':'stopped';mock.message={ENERGY_TARGET:'Estimated target reached',MANUAL:'Charge stopped',CANCELLED:'Start cancelled',TIME_LIMIT:'Time limit reached',FULL_LOW_POWER:'Low power detected'}[reason];
+    mock.relay=false;mock.telemetry.powerW=0;mock.telemetry.currentA=0;s.stopReason=reason;s.waitRemainingSec=0;eta();sample();mock.last={...s,calibrated:false};
+  }
+  function startCharging(){
+    const s=mock.session;if(!s||s.started)return;
+    s.started=true;s.waitRemainingSec=0;mock.state='charging';mock.relay=true;
+    mock.telemetry.powerW=powerAt(0);mock.telemetry.currentA=mock.telemetry.powerW/230;mock.message='Charging';eta();sample();
+  }
+  function request(body){
+    if(!body)return copy(mock);
+    if(['config','resetCalibration'].includes(body.action)&&active())throw Error('Cancel the start or stop charging before changing settings.');
+    if(body.action==='config'){mock.config={...mock.config,...body.config};mock.config.k=mock.config.voltage*mock.config.capacityAh/100/mock.config.efficiency;mock.calibration={samples:0,source:'nominal'};mock.message='Settings updated';}
+    if(body.action==='resetCalibration'){mock.config.k=mock.config.voltage*mock.config.capacityAh/100/mock.config.efficiency;mock.calibration={samples:0,source:'nominal'};if(mock.last)mock.last.calibrated=false;}
+    if(body.action==='start'){
+      if(active())throw Error('A charge is already active or scheduled.');
+      if(!mock.config.confirmed||mock.relay)throw Error('Check the values in Settings first.');
+      const delayMinutes=body.delayMinutes===undefined?0:body.delayMinutes;
+      if(!Number.isInteger(delayMinutes)||delayMinutes<0||delayMinutes>240)throw Error('Choose a whole delay from 0 to 240 minutes.');
+      if(!Number.isInteger(body.soc)||body.soc<0||body.soc>100)throw Error('Enter a whole starting percentage from 0 to 100.');
+      if(!['storage','daily','extended','custom','full'].includes(body.mode)||(body.mode==='custom'&&(!Number.isInteger(body.customTarget)||body.customTarget<30||body.customTarget>95)))throw Error('Choose a valid mode and target.');
+      const t={storage:50,daily:80,extended:90,full:100}[body.mode]||body.customTarget,delta=t-body.soc,c=mock.config;
+      if(delta<=0)throw Error('The charge already meets the selected target.');
+      mock.session={id:'demo-'+(++serial),energyEfficiency:c.efficiency,profile:[c.voltage,c.capacityAh,c.chargerA,c.efficiency].join('/'),k:c.k,startSoc:body.soc,targetSoc:t,mode:body.mode,budgetWh:body.mode==='full'?null:delta*c.k,usedWh:0,estimatedSoc:body.mode==='full'?null:body.soc,elapsedSec:0,maxSec:body.mode==='full'?c.fullMaxHours*3600:Math.max(900,Math.min(36000,Math.ceil((delta*c.capacityAh/c.chargerA*36*1.35+900)/60)*60)),stopReason:'',etaSec:null,etaReason:delayMinutes>0?'waiting':body.mode==='full'?'full':'nominal',delaySec:delayMinutes*60,waitRemainingSec:delayMinutes*60,started:false};
+      points=[];intervalSec=60;downsampled=false;etaBuckets=[];etaLastSample=-1;lastSample=0;
+      if(delayMinutes>0){mock.state='waiting';mock.relay=false;mock.telemetry.powerW=0;mock.telemetry.currentA=0;mock.message='Start scheduled';}
+      else startCharging();
+    }
+    if(body.action==='stop')finish('MANUAL');
+    if(body.action==='calibrate'){
+      const l=mock.last,d=body.finalSoc-(l?l.startSoc:0);
+      if(active()||mock.relay||!l||!l.started||l.calibrated||l.mode==='full'||!['ENERGY_TARGET','MANUAL'].includes(l.stopReason)||!Number.isInteger(body.finalSoc)||d<20||body.finalSoc>90)throw Error('Updating the estimate requires at least 20 percentage points gained and a final charge no higher than 90%.');
+      if(l.profile!==[mock.config.voltage,mock.config.capacityAh,mock.config.chargerA,mock.config.efficiency].join('/'))throw Error('Battery settings changed after this charge.');
+      if(!Number.isFinite(l.usedWh)||l.usedWh<=0)throw Error('Session measurements are missing.');
+      const candidate=l.usedWh/d,nominal=mock.config.voltage*mock.config.capacityAh/100/mock.config.efficiency;
+      if(!Number.isFinite(candidate)||candidate<nominal*.6||candidate>nominal*1.4)throw Error('This reading differs too much from the initial estimate. Check the percentage and battery settings.');
+      mock.config.k=l.usedWh/d;mock.calibration={samples:mock.calibration.samples+1,source:'calibrated'};l.calibrated=true;l.finalSoc=body.finalSoc;
+    }
+    return {ok:true};
+  }
+  function advance(){
+    let remaining=900;
+    if(mock.state==='waiting'){
+      const s=mock.session,step=Math.min(remaining,s.waitRemainingSec);
+      s.waitRemainingSec-=step;remaining-=step;
+      if(s.waitRemainingSec<=0)startCharging();
+    }
+    while(mock.relay&&remaining>0){
+      const s=mock.session,power=powerAt(s.elapsedSec),untilEnergy=s.mode==='full'?Infinity:(s.budgetWh-s.usedWh)/power*3600;
+      const boundary=s.elapsedSec<1800?1800:s.elapsedSec<3600?3600:Infinity;
+      const step=Math.max(0,Math.min(2,remaining,s.maxSec-s.elapsedSec,untilEnergy,boundary-s.elapsedSec));
+      s.elapsedSec+=step;remaining-=step;const wh=power*step/3600;s.usedWh+=wh;mock.telemetry.totalWh+=wh;
+      mock.telemetry.powerW=powerAt(s.elapsedSec);mock.telemetry.currentA=mock.telemetry.powerW/230;
+      if(s.mode!=='full')s.estimatedSoc=Math.min(s.targetSoc,s.startSoc+s.usedWh/s.k);
+      eta();if(s.elapsedSec-lastSample>=intervalSec)sample();
+      if(s.mode!=='full'&&s.budgetWh-s.usedWh<.000001)finish('ENERGY_TARGET');else if(s.elapsedSec>=s.maxSec)finish('TIME_LIMIT');else if(step===0)break;
+    }
+    sample();
+  }
+  function history(){return copy({ok:true,sessionId:mock.session&&mock.session.started?mock.session.id:null,intervalSec,truncated:false,downsampled,points});}
+  return {request,advance,history};
+})();
+</script><script>'use strict';
+
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const demo = !!window.ESC_DEMO;
+  const endpoint = demo ? null : new URL('api', location.href).href;
+  const historyEndpoint = demo ? null : new URL('history', location.href).href;
+  const defaults = {voltage:48,capacityAh:20,chargerA:3,efficiency:.9,k:960/90,confirmed:false,fullMaxHours:8,fullEndEnabled:false,endPowerW:5,endHoldMin:20};
+  const names = {boot:'Starting',idle:'Ready',waiting:'Start scheduled',starting:'Starting charge',charging:'Charging',stopping:'Stopping',completed:'Charge completed',stopped:'Charge stopped',fault:'Check the plug'};
+  let data=null,stale=true,busy=false,readTask=null,configDirty=false,configLoaded=false,shownSession=null,feedbackSession=null;
+  let history={sessionId:null,points:[]},historyAt=0,historyState='',historyError=false;
+  const schema = [
+    ['voltage','Nominal battery voltage (V)',24,72,1,'configInputs'],
+    ['capacityAh','Battery capacity (Ah)',5,60,.1,'configInputs'],
+    ['chargerA','Charger output current (A)',.5,10,.1,'configInputs'],
+    ['efficiency','Estimated efficiency (%)',70,100,1,'configInputs'],
+    ['fullMaxHours','Stop after at most (hours)',1,12,.5,'fullTimeInputs'],
+    ['endPowerW','Low-power threshold (W)',1,20,.5,'lowPowerInputs'],
+    ['endHoldMin','For at least (minutes)',10,60,1,'lowPowerInputs']
+  ];
+  schema.forEach(s=>{
+    const label=document.createElement('label');label.htmlFor='cfg_'+s[0];
+    const caption=document.createElement('span');caption.textContent=s[1];
+    const input=document.createElement('input');input.id=label.htmlFor;input.type='number';input.min=s[2];input.max=s[3];input.step=s[4];input.required=true;input.inputMode='decimal';
+    label.append(caption,input);$(s[5]).append(label);
+  });
+  function number(n,d=0){return typeof n==='number'&&Number.isFinite(n)?n.toLocaleString('en-GB',{maximumFractionDigits:d,minimumFractionDigits:d}):'—';}
+  function finite(n){return typeof n==='number'&&Number.isFinite(n);}
+  function efficiency(s){
+    if(!s)return null;
+    let value=s.energyEfficiency;
+    if(value===undefined&&typeof s.profile==='string'){
+      const parts=s.profile.split('/');
+      if(parts.length===4)value=Number(parts[3]);
+    }
+    return finite(value)&&value>=.7&&value<=1?value:null;
+  }
+  function renderEnergy(s){
+    const factor=efficiency(s),added=factor!==null&&s&&finite(s.usedWh)&&s.usedWh>=0?s.usedWh*factor:null;
+    const goal=factor!==null&&s&&s.mode!=='full'&&finite(s.budgetWh)&&s.budgetWh>0?s.budgetWh*factor:null;
+    const known=finite(added)&&finite(goal),bar=$('energyProgress');
+    $('energyAdded').textContent=finite(added)?number(added)+' Wh':'—';
+    $('energyTarget').textContent=finite(goal)?number(goal)+' Wh':'—';
+    $('energyFill').style.width=(known?Math.min(100,Math.max(0,added/goal*100)):0)+'%';
+    bar.classList.toggle('neutral',!known);$('energyPanel').classList.toggle('stale',stale);
+    if(known){
+      bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',String(goal));bar.setAttribute('aria-valuenow',String(Math.min(goal,Math.max(0,added))));
+      bar.setAttribute('aria-valuetext',number(added)+' Wh estimated added of '+number(goal)+' Wh');
+    }else{
+      ['aria-valuemin','aria-valuemax','aria-valuenow'].forEach(name=>bar.removeAttribute(name));
+      bar.setAttribute('aria-valuetext',finite(added)?number(added)+' Wh estimated added, target unavailable':'Energy unavailable');
+    }
+  }
+</script><script>'use strict';
+  function time(s){if(!finite(s))return '—';const m=Math.max(0,Math.ceil(s/60));return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');}
+  function active(){return data&&['boot','waiting','starting','charging','stopping'].includes(data.state);}
+  function session(){return data&&(data.session||data.last);}
+  function notice(text,error=false){$('notice').textContent=text;$('notice').hidden=!text;$('notice').className='banner'+(error?' error':'');}
+  function tab(config){$('chargeView').hidden=config;$('configView').hidden=!config;['tabCharge','tabConfig'].forEach((id,i)=>{$(id).classList.toggle('selected',!!i===config);$(id).setAttribute('aria-pressed',String(!!i===config));});if(!config){drawCharts();refresh();}}
+  function target(){return {storage:50,daily:80,extended:90,full:100}[$('mode').value]||Number($('customTarget').value);}
+  function delayMinutes(){
+    const selection=$('delay').value;
+    if(selection==='custom'){
+      const raw=$('customDelay').value.trim(),minutes=Number(raw);
+      return raw!==''&&Number.isInteger(minutes)&&minutes>=1&&minutes<=240?minutes:null;
+    }
+    return ['0','30','60','90','120'].includes(selection)?Number(selection):null;
+  }
+  function restoreDelay(s){
+    const minutes=finite(s.delaySec)&&s.delaySec>=0?s.delaySec/60:0;
+    const preset=String(minutes);
+    $('delay').value=['0','30','60','90','120'].includes(preset)?preset:'custom';
+    if($('delay').value==='custom')$('customDelay').value=preset;
+  }
+  function confirmLabel(){$('confirmationText').textContent='I checked the battery and charger labels';}
+  function advancedSettings(){
+    const enabled=$('fullEndEnabled').checked;
+    $('lowPowerFields').hidden=!enabled;
+    ['endPowerW','endHoldMin'].forEach(key=>{$('cfg_'+key).disabled=!enabled;});
+  }
+  function loadConfig(c){schema.forEach(s=>{$('cfg_'+s[0]).value=s[0]==='efficiency'?Math.round(c[s[0]]*100):c[s[0]];});$('confirmed').checked=!!c.confirmed;$('fullEndEnabled').checked=!!c.fullEndEnabled;confirmLabel();advancedSettings();configLoaded=true;}
+  function plan(){
+    const c=data?data.config:defaults,soc=Number($('soc').value),hasSoc=$('soc').value!=='',t=target(),delay=delayMinutes();
+    $('customRow').hidden=$('mode').value!=='custom';$('customTarget').disabled=$('mode').value!=='custom';
+    $('customDelayRow').hidden=$('delay').value!=='custom';$('customDelay').disabled=$('delay').value!=='custom';
+    $('start').disabled=stale||busy||!data||!data.ready||!c.confirmed||active()||delay===null||!Number.isInteger(soc)||!hasSoc||soc<0||soc>100||t<=soc||t>100||($('mode').value==='custom'&&(!Number.isInteger(t)||t<30||t>95));
+    $('setupLink').hidden=!!c.confirmed;$('start').textContent=busy?'Please wait…':delay>0?'Schedule charging':'Start charging';
+  }
+  function calibrationRange(last,c){
+    if(!last||!c||last.started!==true||last.mode==='full'||!['ENERGY_TARGET','MANUAL'].includes(last.stopReason)||!Number.isInteger(last.startSoc)||last.startSoc<0||last.startSoc>70||!finite(last.usedWh)||last.usedWh<=0)return null;
+    if(last.profile!==[c.voltage,c.capacityAh,c.chargerA,c.efficiency].join('/'))return null;
+    const nominal=c.voltage*c.capacityAh/100/c.efficiency;
+    if(!finite(nominal)||nominal<=0)return null;
+    let min=null,max=null;
+    for(let value=last.startSoc+20;value<=90;value++){
+      const candidate=last.usedWh/(value-last.startSoc);
+      if(candidate>=nominal*.6&&candidate<=nominal*1.4){if(min===null)min=value;max=value;}
+    }
+    return min===null?null:{min,max};
+  }
+  function renderCalibration(){
+    if(!data)return false;
+    const last=data.last,locked=active()||busy||stale||!data.ready;
+    const saved=!!last&&!active()&&last.mode!=='full'&&['ENERGY_TARGET','MANUAL'].includes(last.stopReason)&&!!last.calibrated;
+    const range=!active()&&!saved?calibrationRange(last,data.config):null,eligible=!!range;
+    const input=$('finalSoc');
+    if(last&&String(last.id)!==feedbackSession){feedbackSession=String(last.id);input.value='';$('calibrationError').textContent='';$('calibrationError').hidden=true;}
+    $('calibrationPanel').hidden=!eligible&&!saved;$('calibrationForm').hidden=!eligible;
+    input.disabled=locked||!eligible;$('calibrationHint').hidden=!eligible;
+    if(eligible){input.min=String(range.min);input.max=String(range.max);$('calibrationHint').textContent='Valid range: '+(range.min===range.max?number(range.min):number(range.min)+'–'+number(range.max))+'%';}
+    const raw=input.value.trim(),value=raw===''?null:Number(raw);
+    const valid=eligible&&raw!==''&&Number.isInteger(value)&&value>=range.min&&value<=range.max;
+    $('calibrate').disabled=locked||!valid;
+    input.setAttribute('aria-invalid',String(eligible&&raw!==''&&!valid));
+    if(eligible&&raw!==''&&!valid){
+      let reason;
+      if(!Number.isInteger(value))reason='Enter a whole percentage.';
+      else if(value>90)reason='The final reading must be no higher than 90%.';
+      else if(value-last.startSoc<20)reason='At least 20 percentage points above the starting charge are required.';
+      else reason='This reading does not match the energy measured during this charge.';
+      $('calibrationError').textContent=reason;$('calibrationError').hidden=false;
+    }
+    $('calibrationSaved').hidden=!saved;
+    if(saved){$('calibrationSaved').textContent=finite(last.finalSoc)?number(last.finalSoc)+'% recorded · estimate updated':'Percentage saved · estimate updated';input.value='';$('calibrationError').hidden=true;}
+    $('resetCalibration').disabled=locked||!data.calibration.samples;
+    $('calibrationSettings').hidden=!data.calibration.samples;
+    return !locked&&valid;
+  }
+</script><script>'use strict';
+  function render(){
+    if(!data){plan();return;}
+    const d=data,c=d.config,s=session(),locked=active()||busy;
+    if(d.session&&['waiting','starting','charging','stopping'].includes(d.state)){
+      shownSession=d.session.id;$('soc').value=String(d.session.startSoc);$('mode').value=d.session.mode;
+      if(d.session.mode==='custom')$('customTarget').value=String(d.session.targetSoc);
+      restoreDelay(d.session);
+    }else if(shownSession!==null){$('soc').value='';shownSession=null;}
+    $('connection').textContent=stale?'Plug unreachable':demo?'Simulation':'Plug connected';$('connection').className='connection '+(stale?'offline':'online');
+    $('chargeFields').disabled=locked;$('configFields').disabled=locked||stale;$('saveConfig').disabled=locked||stale;$('stop').disabled=busy||!(d.relay||active());
+    $('stop').textContent=d.state==='waiting'?'Cancel start':'Stop charging';
+    if(!configDirty&&(!configLoaded||!locked))loadConfig(c);
+    $('stateLabel').textContent=(stale?'Last data · ':'')+(d.state==='stopped'&&s&&s.stopReason==='CANCELLED'?'Start cancelled':names[d.state]||d.state);
+    $('relay').textContent=d.relay===true?'Plug on':d.relay===false?'Plug off':'Plug —';$('relay').classList.toggle('on',d.relay===true);
+    const full=!!s&&s.mode==='full',est=s&&!full?s.estimatedSoc:null;
+    $('estimated').textContent=finite(est)?number(est)+'%':'—';$('progress').hidden=full;$('progress').classList.toggle('unknown',full);$('fill').style.width=(finite(est)?Math.min(100,Math.max(0,est)):0)+'%';
+    if(finite(est))$('progress').setAttribute('aria-valuenow',String(est));else $('progress').removeAttribute('aria-valuenow');
+    renderEnergy(s);
+    $('initialSoc').textContent=s?number(s.startSoc)+'%':'—';$('monitorTarget').textContent=s?number(s.targetSoc)+'%':'—';
+    const waiting=d.state==='waiting';
+    $('elapsed').textContent=s?time(s.elapsedSec):'—';$('etaLabel').textContent=waiting?'Starting in':'Estimated time remaining';
+    $('eta').textContent=waiting&&s?(stale?'Unavailable':time(s.waitRemainingSec)):!full&&s&&active()?(stale?'Unavailable':finite(s.etaSec)?time(s.etaSec):s.etaReason==='low_power'?'Waiting…':'Calculating…'):'—';
+    $('etaWarning').hidden=waiting||stale||!s||!active()||full||!finite(s.etaSec)||!finite(s.maxSec)||!finite(s.elapsedSec)||s.etaSec<=Math.max(0,s.maxSec-s.elapsedSec);
+    const reason=s&&s.stopReason,problem=d.state==='fault'||d.state==='stopping'&&/Cannot|Disconnect/i.test(d.message||'');
+    const status=problem?d.message:reason==='TIME_LIMIT'?'Time limit reached':reason==='RESTART'?(s.started===false&&s.delaySec>0?'Start cancelled by a restart':'Charging interrupted by a restart'):reason==='EXTERNAL_OFF'?'Plug switched off by another command':reason==='LOAD_LOST'?'Charging interrupted · check connections':reason==='LOW_POWER'||reason==='FULL_LOW_POWER'?'Low power · check the charger indicator':'';
+    $('deviceMessage').textContent=status||'';$('deviceMessage').hidden=!status;
+    renderCalibration();
+    $('chartPanel').hidden=!s||full||waiting||s.started===false;
+    if(s&&String(history.sessionId)!==String(s.id)){history={sessionId:s.id,points:[]};historyAt=0;historyState='';historyError=false;}
+    plan();drawCharts();
+  }
+  function chartsWanted(){const s=session();return !!s&&s.mode!=='full'&&!$('chargeView').hidden&&!$('chartPanel').hidden&&$('chartPanel').open;}
+  function chart(){
+    const canvas=$('chartForecast');if(typeof canvas.getContext!=='function')return;
+    const ctx=canvas.getContext('2d');if(!ctx)return;
+    const width=Math.max(180,canvas.clientWidth||480),height=220,ratio=Math.min(3,window.devicePixelRatio||1);
+    canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,width,height);
+    const points=history.points.filter(p=>Array.isArray(p)&&finite(p[0])&&p[0]>=0);
+    const valid=p=>finite(p[6])&&p[6]>=0,first=points.find(valid);
+    ctx.font='400 14px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';ctx.fillStyle='#60716b';
+    if(!first){ctx.textAlign='center';ctx.fillText(history.unavailable?'No stored data':points.length?'Estimate unavailable':'Waiting for data',width/2,height/2);return;}
+    const baseline=first[0]+first[6],variation=p=>((p[0]+p[6])-baseline)/60;
+    const values=points.filter(valid).map(variation),span=Math.max(5,Math.ceil(Math.max(...values.map(Math.abs))/5)*5);
+    const left=48,right=14,top=20,bottom=32,w=width-left-right,h=height-top-bottom;
+    const end=Math.max(60,...points.map(p=>p[0])),x=sec=>left+w*sec/end,y=value=>top+h/2-value/(2*span)*h;
+    ctx.lineWidth=1;ctx.textAlign='right';
+    [-span,0,span].forEach(value=>{const yy=y(value);ctx.strokeStyle=value===0?'#99afa4':'#e2e8df';ctx.setLineDash(value===0?[4,4]:[]);ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(width-right,yy);ctx.stroke();ctx.fillText((value>0?'+':'')+number(value),left-8,yy+5);});
+    ctx.setLineDash([]);ctx.fillStyle='#60716b';ctx.textAlign='left';ctx.fillText('min',left,12);ctx.fillText('0 min',left,height-7);ctx.textAlign='right';ctx.fillText(time(end),width-right,height-7);
+    ctx.strokeStyle='#185c47';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();let drawing=false,last=null;
+    points.forEach(p=>{if(!valid(p)){drawing=false;return;}if(drawing)ctx.lineTo(x(p[0]),y(variation(p)));else ctx.moveTo(x(p[0]),y(variation(p)));drawing=true;last=p;});ctx.stroke();
+    if(last){const value=variation(last);ctx.fillStyle='#185c47';ctx.beginPath();ctx.arc(x(last[0]),y(value),3.2,0,Math.PI*2);ctx.fill();canvas.setAttribute('aria-label','Predicted finish-time change: '+(value>0?'+':'')+number(value)+' minutes from the initial estimate.');}
+  }
+</script><script>'use strict';
+  function drawCharts(){
+    if(!chartsWanted())return;
+    const chartStatus=historyError?'Chart not updated':history.unavailable?'Chart unavailable':'';
+    $('historyNote').textContent=chartStatus;$('historyNote').hidden=!chartStatus;
+    chart();
+  }
+  async function request(body,historyRequest=false){
+    if(demo)return historyRequest?window.ESC_DEMO.history():window.ESC_DEMO.request(body);
+    const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),6000);
+    try{
+      const response=await fetch(historyRequest?historyEndpoint:endpoint,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,signal:ac.signal});
+      let value;try{value=await response.json();}catch(e){throw Error('The plug sent an incomplete response.');}
+      if(!response.ok||!value.ok)throw Error(value.error||'The plug did not accept the request.');return value;
+    }finally{clearTimeout(timer);}
+  }
+  async function refreshHistory(force){
+    if(!chartsWanted())return;
+    const s=session();if(!force&&historyAt&&Date.now()-historyAt<15000&&historyState===data.state)return;
+    historyAt=Date.now();historyState=data.state;
+    try{
+      const h=await request(undefined,true);
+      if(!Array.isArray(h.points))throw Error('Charging data is not available yet.');
+      if(h.sessionId===null&&!h.points.length)history={...h,sessionId:s.id,unavailable:!active()};
+      else if(String(h.sessionId)===String(s.id))history=h;
+      else throw Error('Charging data is not available yet.');
+      historyError=false;
+    }catch(e){historyError=true;}
+    drawCharts();
+  }
+  async function refresh(force=false){
+    if(busy&&!force)return;if(readTask)return readTask;
+    readTask=(async()=>{try{data=await request();stale=false;render();await refreshHistory(force);}catch(e){stale=true;$('connection').textContent='Plug unreachable';$('connection').className='connection offline';render();}finally{readTask=null;}})();return readTask;
+  }
+  async function command(body){
+    if(busy||!data)return;busy=true;
+    if(body.action==='calibrate'){$('calibrationError').textContent='';$('calibrationError').hidden=true;}
+    render();
+    try{if(readTask)await readTask;await request({...body,token:data.token});notice('');if(body.action==='config')configDirty=false;}
+    catch(e){const message=e.name==='AbortError'?'No confirmation received. The command may have succeeded: check the state before trying again.':e.message;if(body.action==='calibrate'){$('calibrationError').textContent=message;$('calibrationError').hidden=false;}else notice(message,true);}
+    finally{await refresh(true);busy=false;render();}
+  }
+  $('tabCharge').onclick=()=>tab(false);$('tabConfig').onclick=()=>tab(true);$('setupLink').onclick=()=>tab(true);
+  ['soc','mode','customTarget','delay','customDelay'].forEach(id=>$(id).addEventListener('input',plan));
+  $('chargeForm').onsubmit=e=>{e.preventDefault();plan();if(!$('start').disabled)command({action:'start',soc:Number($('soc').value),mode:$('mode').value,customTarget:Number($('customTarget').value),delayMinutes:delayMinutes()});};
+  $('stop').onclick=()=>command({action:'stop'});
+  $('configForm').addEventListener('input',e=>{configDirty=true;if(['cfg_voltage','cfg_capacityAh','cfg_chargerA'].includes(e.target.id))$('confirmed').checked=false;confirmLabel();advancedSettings();});
+  $('fullEndEnabled').addEventListener('change',advancedSettings);
+  $('configForm').onsubmit=e=>{e.preventDefault();const c={};schema.forEach(s=>{c[s[0]]=Number($('cfg_'+s[0]).value)/(s[0]==='efficiency'?100:1);});c.confirmed=$('confirmed').checked;c.fullEndEnabled=$('fullEndEnabled').checked;command({action:'config',config:c});};
+  $('finalSoc').addEventListener('input',()=>{$('calibrationError').textContent='';$('calibrationError').hidden=true;renderCalibration();});
+  $('calibrationForm').onsubmit=e=>{e.preventDefault();if(renderCalibration())command({action:'calibrate',finalSoc:Number($('finalSoc').value)});};
+  $('resetCalibration').onclick=()=>command({action:'resetCalibration'});
+  $('chartPanel').addEventListener('toggle',()=>{if($('chartPanel').open){drawCharts();refresh();}});
+  if(typeof window.addEventListener==='function')window.addEventListener('resize',drawCharts);
+  $('advance').onclick=()=>{if(demo){window.ESC_DEMO.advance();historyAt=0;refresh();}};
+  $('demoBanner').hidden=!demo;loadConfig(defaults);plan();
+  async function loop(){await refresh();setTimeout(loop,3000);}loop();
+</script></body></html>

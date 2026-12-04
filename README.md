@@ -1,0 +1,68 @@
+# E-bike Smart Charge
+
+**Local charging targets, delayed starts and energy estimates for Shelly Plug M Gen3 EU.**
+
+E-bike Smart Charge runs directly on a compatible Shelly plug. Choose a target, enter the battery percentage shown on your bike, and let the plug manage the session. A phone is only needed to set up or view a charge; the controller works without Internet or an open browser.
+
+![E-bike Smart Charge icon](ui/assets/icon-192.png)
+
+**Release candidate: 1.0.0-rc.1.** The English public build is software-tested. A preceding controller build was checked on Plug M Gen3 EU with firmware 2.2.0. This release has not been installed on a second physical plug or validated with every battery and charger. Observe your first charge.
+
+## Start here
+
+- [User manual](docs/manual.md): installation, battery setup, daily use, direct Wi-Fi and updates.
+- [Offline demo](preview.html): download the repository or release ZIP, then open this file in a browser. GitHub displays HTML source rather than running it.
+- **Installable script:** [dist/Ebike_Smart_Charge.js](dist/Ebike_Smart_Charge.js).
+- **Project website:** the GitHub Pages deployment contains an English introduction, manual and interactive simulated demo. The demo never controls a real plug.
+
+## What it does
+
+| Feature | Behaviour |
+| --- | --- |
+| Targets | Storage 50%, daily 80%, longer range 90%, custom 30–95%, full charge |
+| Delayed start | Now, 30/60/90/120 minutes, or a whole custom delay of 1–240 minutes |
+| Estimates | AC energy measured by the plug, estimated battery energy and dynamic time remaining |
+| Calibration | Optional measured end percentage improves later partial-charge estimates |
+| Restart | Relay starts off; interrupted or scheduled sessions do not resume automatically |
+| Connectivity | Home LAN or direct connection to the protected Shelly Wi-Fi access point |
+
+The plug does not read the battery BMS. Percentages are estimates; the charger and battery protections remain responsible for charging regulation. Full-charge mode uses the charger and a time limit, rather than a claimed measurement of 100% SOC.
+
+## Compatibility
+
+This first public release accepts **Shelly Plug M Gen3 EU, model `S3PL-30110EU`**, with **official stable firmware 2.2.0 or later**, scripting and power/energy metering available. Later firmware still needs validation. Matter must be disabled for scripting on this model; review existing Matter integrations before changing it. Other Shelly models are outside this release.
+
+## Quick installation
+
+Disconnect the charger physically and switch the relay off. Download the complete release, connect to the plug on your local network and run:
+
+```sh
+python tools/install.py --host 192.168.33.1 --check
+python tools/install.py --host 192.168.33.1 --install
+```
+
+Use the actual plug IP on a home LAN. Python 3.9+ is required; no third-party packages are needed. The installer asks for the existing local password if necessary, creates a new script, verifies code readback, checks all web resources and enables service startup. It does not start a charging session or configure Wi-Fi passwords.
+
+Open the exact dashboard URL printed by the installer, then set the values from **your own** battery and charger labels. Initial values are examples and are not confirmed. See the [manual](docs/manual.md) for browser-only installation and same-ID updates.
+
+## Build and test
+
+Python 3.9+ and Node.js 22+; no npm or pip dependencies:
+
+```sh
+python tools/build.py
+python tools/site.py
+python tools/check.py
+```
+
+The build embeds gzip web resources and small local icons, keeps five HTTP endpoints and checks the 65,535-byte script budget. Tests cover the controller, UI, installer, icons and release integrity using simulated devices. CI runs these checks; a separate workflow can publish the static website through GitHub Pages.
+
+## Project files
+
+`src/` contains the controller, `ui/` the device interface, `dist/` the installable script, `tools/` the build and installer, `tests/` the offline checks, and `docs/` the public site and manual.
+
+No device credentials, private network configuration, device backups or charging history belong in this repository. Local installation backups and receipts are ignored by Git.
+
+Maintainers can create a clean release ZIP with `python tools/package.py`. Enable GitHub Pages with **GitHub Actions** as the source to use the included website workflow. The website contains no real device connection settings.
+
+Independent community project, not affiliated with Shelly or any bicycle manufacturer. Code and the original project icon are available under the [MIT license](LICENSE).
