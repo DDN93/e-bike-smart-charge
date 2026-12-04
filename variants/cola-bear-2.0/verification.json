@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-04",
+  "controller_and_icon_tests": 58,
+  "ui_assertions": 364,
+  "installer_tests": 10,
+  "result": "PASS",
+  "rebuild_byte_identical_to_verified_installed_script": true,
+  "independent_existing_copies_compared": 3,
+  "previous_device_readback_byte_identical": true,
+  "new_live_read_performed": false,
+  "owner_confirmed_installed_script_unchanged": true,
+  "no_device_changes_or_charging_commands": true
+}

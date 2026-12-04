@@ -1,0 +1,49 @@
+{
+  "version": "1.4.0 - risorse UI gzip in quattro parti",
+  "script_id_previsto": 1,
+  "bundle_bytes": 56900,
+  "sha256_bundle": "9ac6cd8872ecdbdea1be86f99712977445424a2800401650e3767b262d973f6a",
+  "resources": {
+    "WEB_HTML": {
+      "bytes": 7067,
+      "gzip_bytes": 2335,
+      "sha256": "069ad24c3dd4f5c4c2b54220f4010991e557a45e9dbc2d2cdc96e2e5c4f69494"
+    },
+    "WEB_CSS": {
+      "bytes": 8492,
+      "gzip_bytes": 2504,
+      "sha256": "dd39ade0fc3cbb2b1c3d514490139499c3a8803d251af3ed34e5bf6a6814022f"
+    },
+    "WEB_JS0": {
+      "bytes": 3545,
+      "gzip_bytes": 1537,
+      "sha256": "0a3298a570b9f5a43a34d65a2e6e5f3c4f39665f5b92034ad8a5ed77cae99f68"
+    },
+    "WEB_JS1": {
+      "bytes": 5663,
+      "gzip_bytes": 2154,
+      "sha256": "9b61f3cb850d842260350a1afc05a9d95820b1706d2547c20f061057d1a50fd1"
+    },
+    "WEB_JS2": {
+      "bytes": 5821,
+      "gzip_bytes": 2471,
+      "sha256": "fb031b1211737b3af99dbcfdfe76552771acace9d73cc9a886a5305f4c155374"
+    },
+    "WEB_JS3": {
+      "bytes": 4596,
+      "gzip_bytes": 1781,
+      "sha256": "7b55230eecd802b68eb8ece2b7e53bc99ad54d49ad8b3fb00b7151aa6bd8a007"
+    }
+  },
+  "algoritmi_di_ricarica_invariati": true,
+  "sole_modifiche_controller": "Risorse UI gzip generate su richiesta in serveAsset; sendStatic e serveClient aggiunti per icone e manifest locali, serviti tramite lo stesso endpoint client. Registrazione client aggiornata. Algoritmi, controlli di ricarica e persistenza invariati.",
+  "javascript_ui": "Istruzioni e funzioni originali; rimosso contenitore IIFE esterno e suddivisione in quattro script defer con ambito globale della pagina. Nessuna risorsa Internet.",
+  "massimo_endpoint_http": 5,
+  "home_icons": {
+    "source": "https://varstrom.com/",
+    "apple_touch_icon": 180,
+    "android_icon": 192,
+    "offline": true,
+    "additional_http_endpoints": 0
+  }
+}

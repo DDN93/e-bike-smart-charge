@@ -1,0 +1,13 @@
+{
+  "id": "./ui",
+  "name": "Varstrom Smart Charge",
+  "short_name": "Varstrom SC",
+  "start_url": "./ui",
+  "scope": "./",
+  "display": "browser",
+  "theme_color": "#174a3b",
+  "background_color": "#ffffff",
+  "icons": [
+    {"src": "client?asset=icon192-v1", "sizes": "192x192", "type": "image/png", "purpose": "any"}
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "application": "Varstrom Smart Charge",
+  "version": "1.4.0",
+  "variant": "Cola Bear 2.0, local gzip assets and Home icons",
+  "archived_on": "2026-12-04",
+  "source": "Previously completed Script.GetCode readback from installed script ID 1",
+  "original_script_name": "Varstrom Smart Charge",
+  "original_script_id": 1,
+  "original_run_on_startup": true,
+  "hardware_checked": {
+    "model": "S3PL-30110EU",
+    "firmware": "2.2.0"
+  },
+  "script": {
+    "path": "dist/Varstrom_Smart_Charge.js",
+    "bytes": 56900,
+    "sha256": "9ac6cd8872ecdbdea1be86f99712977445424a2800401650e3767b262d973f6a"
+  },
+  "prior_readback_byte_identical": true,
+  "owner_confirmed_script_unchanged_on": "2026-12-04",
+  "new_live_read": "Unavailable at archive time; used the verified copy confirmed unchanged by the owner",
+  "excluded": [
+    "Wi-Fi credentials and SSID",
+    "administrative credentials",
+    "device MAC and serial identifiers",
+    "LAN address",
+    "live request tokens",
+    "charging sessions and history",
+    "persistent calibration and native device configuration"
+  ],
+  "reference_profile_included": true
+}

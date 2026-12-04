@@ -1,0 +1,31 @@
+{
+  "version": "1.4.0",
+  "variant": "gzip in quattro parti",
+  "min_firmware": "1.5.0",
+  "device_models": [
+    "S3PL-30110EU",
+    "S3PL-00112EU"
+  ],
+  "files": {
+    "dist/Varstrom_Smart_Charge.js": {
+      "bytes": 56900,
+      "sha256": "9ac6cd8872ecdbdea1be86f99712977445424a2800401650e3767b262d973f6a"
+    },
+    "Varstrom_Anteprima_v1.4.0.html": {
+      "bytes": 49630,
+      "sha256": "6a1b36b8502dc3db62e15f53a8011f2fc48465c38b96661892d39ddec954696c"
+    },
+    "ui/assets/icon-180.png": {
+      "bytes": 2440,
+      "sha256": "9e65f3430b1ff3e0d065327a8b6ef47525c746f521b1eab821a5854359b39078"
+    },
+    "ui/assets/icon-192.png": {
+      "bytes": 2261,
+      "sha256": "5eda58cbfcfcce06a3f99f14b56a81b13833506734439ffc920eeadc34b715c5"
+    },
+    "ui/app.webmanifest": {
+      "bytes": 326,
+      "sha256": "5d9750650a547f7142d07f318d24b4a76a72dc334e4f6094047d2decc397ec3c"
+    }
+  }
+}

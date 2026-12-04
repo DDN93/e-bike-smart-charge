@@ -16,3 +16,22 @@ jobs:
       - run: python tools/build.py
       - run: python tools/site.py
       - run: python tools/check.py
+  cola-bear-archive:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: variants/cola-bear-2.0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: python tools/check_archive.py
+      - run: node --test tests/controller.test.cjs tests/home-icons.test.cjs
+        env:
+          VSC_TEST_BUNDLE: '1'
+      - run: node tests/ui.test.cjs
+      - run: python -m unittest discover -s tests -p '*_test.py'

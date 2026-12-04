@@ -1,0 +1,16 @@
+[
+  {
+    "size": 180,
+    "colors": 32,
+    "bytes": 2440,
+    "background": "white",
+    "source": "varstrom-180.png"
+  },
+  {
+    "size": 192,
+    "colors": 8,
+    "bytes": 2261,
+    "background": "white",
+    "source": "varstrom-192.png"
+  }
+]

@@ -18,6 +18,10 @@ E-bike Smart Charge runs directly on a compatible Shelly plug. Choose a target, 
 - **Installable script:** [dist/Ebike_Smart_Charge.js](dist/Ebike_Smart_Charge.js).
 - **Project website:** the GitHub Pages deployment contains an English introduction, manual and interactive simulated demo. The demo never controls a real plug.
 
+## Cola Bear 2.0 version archive
+
+The [separate Cola Bear 2.0 archive](https://github.com/DDN93/e-bike-smart-charge/tree/main/variants/cola-bear-2.0) preserves the Italian Varstrom Smart Charge 1.4.0 application previously verified on a plug, including its original branding, local Home icons, source and a dedicated download ZIP. It also documents the 48 V / 20 Ah / 3 A reference setup and same-ID recovery procedure. The generic English release remains at the repository root; the dedicated archive is downloaded separately.
+
 ## What it does
 
 | Feature | Behaviour |
@@ -64,7 +68,7 @@ The build embeds gzip web resources and small local icons, keeps five HTTP endpo
 
 `src/` contains the controller, `ui/` the device interface, `dist/` the installable script, `tools/` the build and installer, `tests/` the offline checks, and `docs/` the public site and manual.
 
-No device credentials, private network configuration, device backups or charging history belong in this repository. Local installation backups and receipts are ignored by Git.
+No device credentials, private network configuration, full device-state exports or charging history belong in this repository. The bike-specific archive contains application code and a nonsecret reference profile only. Local installation backups and receipts are ignored by Git.
 
 Maintainers can create a clean release ZIP with `python tools/package.py`. Enable GitHub Pages with **GitHub Actions** as the source to use the included website workflow. The website contains no real device connection settings.
 
