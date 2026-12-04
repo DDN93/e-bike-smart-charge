@@ -25,7 +25,7 @@ test('Online demo works without fetch and never calls a real device',()=>{
   assert.equal(demo.request().relay,false);assert.equal(demo.request().session.stopReason,'CANCELLED');
 });
 test('Published site files and manual links exist',()=>{
-  for(const name of ['index.html','manual.html','demo.html']){
+  for(const name of ['index.html','manual.html','demo.html','quick-start.html']){
     const html=fs.readFileSync(path.join(root,'docs',name),'utf8');
     for(const m of html.matchAll(/(?:href|src)="([^"#]+)(?:#[^"]*)?"/g)){
       if(/^(?:https?:|data:)/.test(m[1]))continue;

@@ -1,0 +1,73 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Local e-bike charging targets for Shelly Plug M Gen3 EU. English manual and simulated demo."><title>Picture guide · E-bike Smart Charge</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="site.css"></head><body><header><nav><strong class="brand"><img src="icon.png" alt="">E-bike Smart Charge</strong><a href="index.html">Overview</a><a href="quick-start.html">Picture guide</a><a href="manual.html">Manual</a><a href="demo.html">Try the demo</a></nav></header><main><h1 id="e-bike-smart-charge-picture-guide">E-bike Smart Charge — picture guide</h1>
+<p><strong>One step at a time. Follow the yellow numbers on each screen.</strong></p>
+<p>These are real screenshots of the English browser demo, with a vector annotation layer. All measurements and sessions are simulated. The example uses a generic 36 V, 10 Ah battery and 2 A charger; enter the values from your own labels. The Simulation banner is absent on a real plug.</p>
+<p>Read the <a href="manual.md">full manual</a> for compatibility, installation and the limits of battery-percentage estimates. Screens can be enlarged by opening the image. No phone app needs to be installed.</p>
+<h2 id="0-prepare-and-install">0. Prepare and install</h2>
+<figure class="guide-shot"><a href="screenshots/00-install.svg"><img src="screenshots/00-install.svg" alt="Installation overview — illustrated sequence" loading="lazy"></a><figcaption>Installation overview — illustrated sequence · Tap the image to enlarge.</figcaption></figure>
+<ol>
+<li>Disconnect the charger physically and switch the relay off.</li>
+<li>Install <code>dist/Ebike_Smart_Charge.js</code> using the installer or the native Shelly Scripts page. Note the assigned script ID.</li>
+<li>Enable Run on startup. Keep native Auto ON disabled.</li>
+<li>Open the dashboard, confirm Ready and Plug off, then perform the disconnected restart check described in the manual.</li>
+</ol>
+<h2 id="1-set-up-the-battery-and-charger">1. Set up the battery and charger</h2>
+<figure class="guide-shot"><a href="screenshots/01-settings.svg"><img src="screenshots/01-settings.svg" alt="Step 1 — battery settings with six numbered controls" loading="lazy"></a><figcaption>Step 1 — battery settings with six numbered controls · Tap the image to enlarge.</figcaption></figure>
+<ol>
+<li>Enter the nominal battery voltage.</li>
+<li>Enter battery capacity in Ah.</li>
+<li>Enter charger DC output current in A.</li>
+<li>Review estimated efficiency. The initial 90% is only an estimate.</li>
+<li>Confirm that you checked the physical labels.</li>
+<li>Save settings.</li>
+</ol>
+<p>Do not copy the screenshot values unless they actually match your equipment. Charger maximum output voltage is not the nominal battery voltage.</p>
+<h2 id="2-choose-a-target-and-start-time">2. Choose a target and start time</h2>
+<figure class="guide-shot"><a href="screenshots/02-plan.svg"><img src="screenshots/02-plan.svg" alt="Step 2 — four controls for planning a charge" loading="lazy"></a><figcaption>Step 2 — four controls for planning a charge · Tap the image to enlarge.</figcaption></figure>
+<ol>
+<li>Enter the current percentage shown on the bike.</li>
+<li>Select a mode. Daily use targets an estimated 80%.</li>
+<li>Select Now or a delay. The example uses 1 hour.</li>
+<li>Press Schedule charging for a delay, or Start charging for Now.</li>
+</ol>
+<p>Connect the charger and battery according to their manufacturer instructions before starting a real session. The target must be higher than the starting percentage.</p>
+<h2 id="3-check-or-cancel-the-wait">3. Check or cancel the wait</h2>
+<figure class="guide-shot"><a href="screenshots/03-waiting.svg"><img src="screenshots/03-waiting.svg" alt="Step 3 — plug off, remaining delay and Cancel start" loading="lazy"></a><figcaption>Step 3 — plug off, remaining delay and Cancel start · Tap the image to enlarge.</figcaption></figure>
+<ol>
+<li>Plug off confirms the charger has not been powered during the wait.</li>
+<li>Starting in shows the remaining delay. Here, 15 simulated minutes have passed.</li>
+<li>Cancel start cancels the schedule before charging starts.</li>
+</ol>
+<p>The countdown continues on the plug if the phone leaves or the page closes. Power loss or restart cancels the schedule instead of resuming it later.</p>
+<h2 id="4-read-the-charging-status">4. Read the charging status</h2>
+<figure class="guide-shot"><a href="screenshots/04-charging.svg"><img src="screenshots/04-charging.svg" alt="Step 4 — five points to read during charging" loading="lazy"></a><figcaption>Step 4 — five points to read during charging · Tap the image to enlarge.</figcaption></figure>
+<ol>
+<li>Plug on means the output is supplying the charger.</li>
+<li>This battery percentage is estimated, not read from the BMS.</li>
+<li>Energy added is estimated from measured AC energy and session efficiency.</li>
+<li>Estimated time remaining changes with observed charger power.</li>
+<li>Stop charging requests an immediate stop. Wait for Plug off to be confirmed.</li>
+</ol>
+<p>This example shows a separate simulated session starting immediately. It does not show the delayed session turning on by itself after cancellation.</p>
+<h2 id="5-improve-the-next-estimate">5. Improve the next estimate</h2>
+<figure class="guide-shot"><a href="screenshots/05-calibration.svg"><img src="screenshots/05-calibration.svg" alt="Step 5 — enter a measured final percentage after a completed partial charge" loading="lazy"></a><figcaption>Step 5 — enter a measured final percentage after a completed partial charge · Tap the image to enlarge.</figcaption></figure>
+<ol>
+<li>Confirm Plug off after the session ends.</li>
+<li>Enter the final percentage actually shown on the bike, within the displayed valid range.</li>
+<li>Press Save and improve estimate.</li>
+</ol>
+<p>The form appears only for eligible partial sessions. It requires at least 20 percentage points of gain and a final reading no higher than 90%, plus valid energy and battery-profile checks. Never invent a percentage to match the estimate.</p>
+<h2 id="6-check-that-the-reading-was-saved">6. Check that the reading was saved</h2>
+<figure class="guide-shot"><a href="screenshots/06-saved.svg"><img src="screenshots/06-saved.svg" alt="Step 6 — saved-reading confirmation" loading="lazy"></a><figcaption>Step 6 — saved-reading confirmation · Tap the image to enlarge.</figcaption></figure>
+<ol>
+<li>The confirmation shows the recorded percentage and that the estimate was updated. The same session cannot be counted twice.</li>
+</ol>
+<p>Settings, calibration and the last summary are kept in the script slot. Detailed charts are stored in RAM and disappear after a restart.</p>
+<h2 id="7-connect-directly-in-the-garage">7. Connect directly in the garage</h2>
+<figure class="guide-shot"><a href="screenshots/07-direct-wifi.svg"><img src="screenshots/07-direct-wifi.svg" alt="Direct Wi-Fi and Home shortcut — illustrated sequence" loading="lazy"></a><figcaption>Direct Wi-Fi and Home shortcut — illustrated sequence · Tap the image to enlarge.</figcaption></figure>
+<ol>
+<li>Join the protected Wi-Fi access point named on your Shelly.</li>
+<li>Keep the connection when the phone reports no Internet.</li>
+<li>Open <code>http://192.168.33.1/script/&lt;script-id&gt;/ui</code>, using your own script ID.</li>
+<li>Add that page to the Home screen from Chrome or Safari. The project battery icon is supplied locally.</li>
+</ol>
+<p>The shortcut opens the page; it does not select Wi-Fi or start charging. For router-based access, use the actual LAN address instead. See the <a href="manual.md">full manual</a> for installation, updates and troubleshooting.</p></main><footer>Independent community project · MIT license · The online demo uses simulated data.</footer></body></html>

@@ -2,6 +2,8 @@
 
 Version 1.0.0-rc.1 · English public release candidate
 
+Prefer pictures? Follow the [illustrated quick-start guide](quick-start.md), with numbered screenshots and short instructions.
+
 ## 1. What you need
 
 - Shelly Plug M Gen3 EU, model `S3PL-30110EU`.

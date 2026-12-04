@@ -10,6 +10,9 @@ E-bike Smart Charge runs directly on a compatible Shelly plug. Choose a target, 
 
 ## Start here
 
+- [Live English website](https://ddn93.github.io/e-bike-smart-charge/) · [Online picture guide](https://ddn93.github.io/e-bike-smart-charge/quick-start.html) · [Interactive simulated demo](https://ddn93.github.io/e-bike-smart-charge/demo.html)
+- [Download release 1.0.0-rc.1](https://github.com/DDN93/e-bike-smart-charge/releases/tag/v1.0.0-rc.1).
+- [Picture guide](docs/quick-start.md): numbered screenshots and a short sequence for each operation.
 - [User manual](docs/manual.md): installation, battery setup, daily use, direct Wi-Fi and updates.
 - [Offline demo](preview.html): download the repository or release ZIP, then open this file in a browser. GitHub displays HTML source rather than running it.
 - **Installable script:** [dist/Ebike_Smart_Charge.js](dist/Ebike_Smart_Charge.js).
