@@ -182,7 +182,7 @@ def install(client, info, scripts):
         url = client.base+"/script/"+str(sid)+"/ui"
         receipt = {"model":info["model"],"firmware":info.get("ver"),"script_id":sid,
             "dashboard":url,"running":diag.get("running"),"mem_used":diag.get("mem_used"),
-            "mem_peak":diag.get("mem_peak"),"mem_free":diag.get("mem_free"),"version":"1.0.0-rc.1"}
+            "mem_peak":diag.get("mem_peak"),"mem_free":diag.get("mem_free"),"version":"1.0.0-rc.2"}
         (ROOT / "installation_receipt.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8")
         print("Installation complete. No charging session started.")
         print("Open:",url)

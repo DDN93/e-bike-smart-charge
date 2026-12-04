@@ -1,9 +1,9 @@
-/* E-bike Smart Charge 1.0.0-rc.1 — local Shelly Gen3 controller.
+/* E-bike Smart Charge 1.0.0-rc.2 — local Shelly Gen3 controller.
  * The installable bundle includes all web assets.
  * Native Shelly APIs only; no Internet, wall clock or phone required.
  * No BMS access. SOC targets are estimates based on measured AC energy.
  */
-var ESC_VERSION = "1.0.0-rc.1";
+var ESC_VERSION = "1.0.0-rc.2";
 var cfg = {voltage:48, capacityAh:20, chargerA:3, efficiency:0.9,
   k:10.6666666667, confirmed:false, fullMaxHours:8,
   fullEndEnabled:false, endPowerW:5, endHoldMin:20};

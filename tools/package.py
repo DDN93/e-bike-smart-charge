@@ -5,7 +5,7 @@ import hashlib
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
-TOP={'README.md','CHANGELOG.md','LICENSE','VERSION','.gitignore','.gitattributes'}
+TOP={'README.md','CHANGELOG.md','LICENSE','VERSION','preview.html','.gitignore','.gitattributes'}
 FOLDERS={'src':{'.js'},'ui':{'.js','.css','.html','.svg','.png','.webmanifest'},'tools':{'.py'},'tests':{'.py','.cjs'},'docs':{'.html','.css','.png','.jpg','.svg','.md'},'dist':{'.js'},'.github':{'.yml'}}
 EXACT={'dist/manifest.json','docs/validation.json','docs/.nojekyll','docs/screenshots/captures.json'}
 

@@ -1,6 +1,6 @@
 # E-bike Smart Charge — user manual
 
-Version 1.0.0-rc.1 · English public release candidate
+Version 1.0.0-rc.2 · English public release candidate
 
 Prefer pictures? Follow the [illustrated quick-start guide](quick-start.md), with numbered screenshots and short instructions.
 

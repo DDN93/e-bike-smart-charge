@@ -35,7 +35,7 @@ def main():
     controller=run('controller',['node','--test','--test-reporter=tap','tests/controller.test.cjs','tests/home-icons.test.cjs','tests/release.test.cjs'])
     ui=run('ui',['node','tests/ui.test.cjs'])
     installer=run('installer',[sys.executable,'-m','unittest','discover','-s','tests','-p','*_test.py','-v'])
-    summary={'version':manifest['version'],'controller_icon_release_tests':int(re.search(r'# tests (\d+)',controller)[1]),'ui_assertions':int(re.search(r'PASS (\d+) DOM assertions',ui)[1]),'installer_tests':int(re.search(r'Ran (\d+) tests',installer)[1]),'result':'PASS','hardware_test_of_this_public_binary':False,'files':manifest['files']}
+    summary={'version':manifest['version'],'controller_icon_release_tests':int(re.search(r'# tests (\d+)',controller)[1]),'ui_assertions':int(re.search(r'PASS (\d+) DOM assertions',ui)[1]),'installer_and_packaging_tests':int(re.search(r'Ran (\d+) tests',installer)[1]),'result':'PASS','hardware_test_of_this_public_binary':False,'files':manifest['files']}
     (ROOT/'docs/validation.json').write_text(json.dumps(summary,indent=2)+'\n',encoding='utf-8',newline='')
     print(json.dumps({k:v for k,v in summary.items() if k!='files'},indent=2))
 

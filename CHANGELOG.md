@@ -1,8 +1,14 @@
 # Changelog
 
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
-First public English release candidate.
+Public English release candidate.
+
+- Complete download now includes the standalone offline preview.
+- Picture-guide links open rendered HTML documentation online.
+- Distribution checks cover required installer, preview and manual files.
+
+The initial rc.1 download is superseded by this complete package.
 
 - Neutral E-bike Smart Charge name, bike-independent interface and original battery icon.
 - Fully English interface, controller messages, installer and user manual.

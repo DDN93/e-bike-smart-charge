@@ -1,7 +1,7 @@
 /* Browser-only simulation. Never embedded in the device script. */
 window.ESC_DEMO = (() => {
   'use strict';
-  const mock={ok:true,version:'1.0.0-rc.1',token:'demo',ready:true,state:'idle',message:'Ready',relay:false,telemetry:{powerW:0,currentA:0,voltageV:230,totalWh:0},config:{voltage:48,capacityAh:20,chargerA:3,efficiency:.9,k:960/90,confirmed:false,fullMaxHours:8,fullEndEnabled:false,endPowerW:5,endHoldMin:20},session:null,last:null,calibration:{samples:0,source:'nominal'}};
+  const mock={ok:true,version:'1.0.0-rc.2',token:'demo',ready:true,state:'idle',message:'Ready',relay:false,telemetry:{powerW:0,currentA:0,voltageV:230,totalWh:0},config:{voltage:48,capacityAh:20,chargerA:3,efficiency:.9,k:960/90,confirmed:false,fullMaxHours:8,fullEndEnabled:false,endPowerW:5,endHoldMin:20},session:null,last:null,calibration:{samples:0,source:'nominal'}};
   let points=[],serial=0,intervalSec=60,downsampled=false,etaBuckets=[],etaLastSample=-1,lastSample=0;
   const copy=value=>JSON.parse(JSON.stringify(value));
   const powerAt=seconds=>seconds<1800?170:seconds<3600?120:170;

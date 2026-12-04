@@ -1,6 +1,6 @@
 {
   "name": "E-bike Smart Charge",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "min_firmware": "2.2.0",
   "device_models": [
     "S3PL-30110EU"
@@ -9,8 +9,8 @@
   "resources": {
     "WEB_HTML": {
       "bytes": 6921,
-      "gzip_bytes": 2233,
-      "sha256": "026f97989cd4f305739c1706c3b995282a67b6466901b8fc067ae9b01766d17e"
+      "gzip_bytes": 2232,
+      "sha256": "de58d676f6e3a86e243fe2f53b01cfe60519f7ba48a84a8380124b3e557c491d"
     },
     "WEB_CSS": {
       "bytes": 8492,
@@ -40,12 +40,12 @@
   },
   "files": {
     "dist/Ebike_Smart_Charge.js": {
-      "bytes": 51672,
-      "sha256": "9c11b9cc709e2228f5c139d86ed0070f0ef6d0bd85a85ea016bb6e542c021647"
+      "bytes": 51668,
+      "sha256": "0f48ab7ad4251cb2fcf3aa126de28a22804cd1bb64e110d21ae97bb2dddaf452"
     },
     "preview.html": {
       "bytes": 45144,
-      "sha256": "7ffea270b4d6f283a1a640a1b3de5f4700279c99dc4079dbd4601d4100638e4b"
+      "sha256": "0e2d142761b9785b64309805687884faa10568e487bfca8edd67cd0f367724e1"
     },
     "ui/assets/icon-180.png": {
       "bytes": 767,
