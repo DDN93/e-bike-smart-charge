@@ -14,6 +14,7 @@ def inline(text):
         elif token.startswith('**') and token.endswith('**'):out.append('<strong>'+html.escape(token[2:-2])+'</strong>')
         elif (m:=re.fullmatch(r'\[([^\]]+)\]\(([^)]+)\)',token)):
             url=m[2]
+            if re.fullmatch(r'[\w./-]+\.md(?:#[\w-]+)?',url):url=url.replace('.md','.html',1)
             if not (url.startswith(('https://','http://','#')) or re.fullmatch(r'[\w./-]+',url)):raise ValueError('Unsupported link')
             out.append('<a href="'+html.escape(url,quote=True)+'">'+html.escape(m[1])+'</a>')
         else:out.append(html.escape(token))

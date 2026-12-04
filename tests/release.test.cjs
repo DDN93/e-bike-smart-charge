@@ -27,6 +27,7 @@ test('Online demo works without fetch and never calls a real device',()=>{
 test('Published site files and manual links exist',()=>{
   for(const name of ['index.html','manual.html','demo.html','quick-start.html']){
     const html=fs.readFileSync(path.join(root,'docs',name),'utf8');
+    assert.ok(!/href="[^":]+\.md(?:#[^"]*)?"/.test(html),'online documentation links must open rendered HTML');
     for(const m of html.matchAll(/(?:href|src)="([^"#]+)(?:#[^"]*)?"/g)){
       if(/^(?:https?:|data:)/.test(m[1]))continue;
       assert.ok(fs.existsSync(path.resolve(root,'docs',m[1])),m[1]);
