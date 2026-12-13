@@ -53,6 +53,7 @@ class FakeClient:
         self.opener = FakeOpener()
         self.calls = []
         self.fail_once = {}
+        self.fail_after_apply = {}
         self.info = {"model": "S3PL-30110EU", "ver": "2.2.0", "auth_en": False}
         self.methods = sorted(ALL_METHODS)
         self.matter = False
@@ -80,6 +81,13 @@ class FakeClient:
         self.calls.append((method, json.loads(json.dumps(params))))
         if method in self.fail_once:
             raise self.fail_once.pop(method)
+        result = self._respond(method, params)
+        # A timeout can hide a write already applied by the plug.
+        if method in self.fail_after_apply:
+            raise self.fail_after_apply.pop(method)
+        return result
+
+    def _respond(self, method, params):
         if method == "Shelly.GetDeviceInfo":
             return dict(self.info)
         if method == "Shelly.ListMethods":
@@ -134,7 +142,10 @@ class InstallerTests(unittest.TestCase):
         self.code = "/* UTF-8 fixture: è, ⚡, 🚲 */\n" + "var x = 1;\n" * 400
         (self.root / "dist" / "Ebike_Smart_Charge.js").write_text(self.code, encoding="utf-8")
         raw=self.code.encode("utf-8")
-        (self.root / "dist" / "manifest.json").write_text(json.dumps({"files":{"dist/Ebike_Smart_Charge.js":{"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}}}),encoding="utf-8")
+        manifest = {"version": "test-controller", "files": {
+            "dist/Ebike_Smart_Charge.js": {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+        }}
+        (self.root / "dist" / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         self.patch_root = mock.patch.object(installer, "ROOT", self.root)
         self.patch_root.start()
         self.addCleanup(self.patch_root.stop)
@@ -174,6 +185,58 @@ class InstallerTests(unittest.TestCase):
             "Shelly.GetDeviceInfo", "Shelly.ListMethods", "Matter.GetConfig", "Switch.GetStatus", "Script.List"
         } for name, _ in client.calls))
         self.assertFalse((self.root / "shelly_config_backup.json").exists())
+
+    def test_both_cli_modes_require_every_install_and_recovery_rpc(self):
+        # Keep this inventory independent of the installer's own allowlist.
+        discovery = ["Shelly.GetDeviceInfo", "Shelly.ListMethods"]
+        required = ALL_METHODS.difference(discovery, {"Matter.GetConfig"})
+        for missing in sorted(required):
+            for mode in ("--check", "--install"):
+                with self.subTest(missing=missing, mode=mode):
+                    client = FakeClient()
+                    client.methods.remove(missing)
+                    with mock.patch.object(installer, "Client", return_value=client), \
+                            mock.patch.object(installer, "install") as install:
+                        rc = installer.main(["--host", "plug.invalid", mode])
+                    self.assertEqual(rc, 1)
+                    install.assert_not_called()
+                    self.assertEqual([name for name, _ in client.calls], discovery)
+                    self.assertEqual(client.opener.urls, [])
+                    self.assertEqual(list(self.root.iterdir()), [self.root / "dist"])
+
+    def test_preflight_names_all_missing_methods_in_order(self):
+        client = FakeClient()
+        missing = ["Script.List", "Script.SetConfig", "Script.Stop", "Switch.GetConfig", "Switch.Set"]
+        client.methods = sorted(ALL_METHODS.difference(missing))
+        with self.assertRaises(RuntimeError) as error:
+            installer.check(client)
+        self.assertIn(", ".join(missing), str(error.exception))
+        self.assertEqual(len(client.calls), 2)
+
+    def test_discovery_errors_abort_before_installation(self):
+        for method in ("Shelly.GetDeviceInfo", "Shelly.ListMethods"):
+            with self.subTest(method=method):
+                client = FakeClient()
+                client.fail_once[method] = TimeoutError("discovery error")
+                with mock.patch.object(installer, "Client", return_value=client):
+                    self.assertEqual(installer.main(["--host", "plug.invalid", "--install"]), 1)
+                self.assertEqual(client.calls[-1], (method, {}))
+                self.assertEqual(list(self.root.iterdir()), [self.root / "dist"])
+
+    def test_invalid_method_inventory_fails_before_followup_rpcs(self):
+        for methods in (None, "Script.List", dict.fromkeys(sorted(ALL_METHODS)), sorted(ALL_METHODS) + [None]):
+            with self.subTest(methods=methods):
+                client = FakeClient()
+                client.methods = methods
+                with self.assertRaisesRegex(RuntimeError, "Shelly.ListMethods"):
+                    installer.check(client)
+                self.assertEqual(len(client.calls), 2)
+
+    def test_matter_query_is_optional_when_not_advertised(self):
+        client = FakeClient()
+        client.methods.remove("Matter.GetConfig")
+        installer.check(client)
+        self.assertNotIn("Matter.GetConfig", [name for name, _ in client.calls])
 
     def test_unknown_model_and_old_firmware_fail_without_changes(self):
         for key, value in [("model", "SONOFF-S60"), ("ver", "1.4.99")]:
@@ -222,7 +285,14 @@ class InstallerTests(unittest.TestCase):
         self.assertTrue(all(len(piece["code"].encode("utf-8")) <= 1024 for piece in chunks))
         for setting in ("power_limit", "current_limit", "voltage_limit", "undervoltage_limit"):
             self.assertEqual(client.native[setting], before[setting])
+        self.assertEqual([p for m, p in client.calls if m == "Switch.SetConfig"], [
+            {"id": 0, "config": {
+                "initial_state": "off", "auto_on": False, "auto_off": True,
+                "auto_off_delay": 60, "autorecover_voltage_errors": False,
+            }},
+        ])
         self.assertEqual(client.native["initial_state"], "off")
+        self.assertEqual(client.native["auto_off_delay"], 60)
         self.assertFalse(client.native["auto_on"])
         self.assertTrue(client.native["auto_off"])
         self.assertFalse(client.native["autorecover_voltage_errors"])
@@ -233,6 +303,8 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(backup["switch"], before)
         receipt = json.loads((self.root / "installation_receipt.json").read_text())
         self.assertEqual(receipt["dashboard"], "http://192.168.33.1/script/7/ui")
+        self.assertEqual(receipt["version"], (FILE.parents[1] / "VERSION").read_text(encoding="utf-8").strip())
+        self.assertEqual(receipt["controller_version"], "test-controller")
         self.assertEqual(len(client.opener.urls), 9)
 
     def test_tampered_release_is_rejected_before_configuration_changes(self):
@@ -241,6 +313,81 @@ class InstallerTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,"integrity"):
             installer.install(client,client.info,[])
         self.assertEqual([name for name,_ in client.calls],["Switch.GetStatus"])
+
+    def test_config_read_error_does_not_trigger_cleanup_or_write_a_backup(self):
+        client = FakeClient()
+        client.fail_once["Switch.GetConfig"] = RuntimeError("config read rejected")
+        with self.assertRaisesRegex(RuntimeError, "config read rejected"):
+            installer.install(client, client.info, [])
+        self.assertEqual([m for m, _ in client.calls], ["Switch.GetStatus", "Switch.GetConfig"])
+        self.assertEqual(list(self.root.iterdir()), [self.root / "dist"])
+
+    def test_backup_must_succeed_before_any_write_or_cleanup(self):
+        client = FakeClient()
+        with mock.patch.object(Path, "write_text", side_effect=OSError("backup failed")):
+            with self.assertRaisesRegex(OSError, "backup failed"):
+                installer.install(client, client.info, [])
+        self.assertEqual([m for m, _ in client.calls], ["Switch.GetStatus", "Switch.GetConfig"])
+
+    def test_first_write_rejected_or_reply_lost_only_requests_off(self):
+        for applied in (False, True):
+            with self.subTest(applied=applied):
+                client = FakeClient()
+                before = client.native.copy()
+                existing = set(self.root.glob("shelly_config_backup*.json"))
+                if applied:
+                    error = TimeoutError("lost reply")
+                    client.fail_after_apply["Switch.SetConfig"] = error
+                else:
+                    error = RuntimeError("write rejected")
+                    client.fail_once["Switch.SetConfig"] = error
+                with self.assertRaises(type(error)) as caught:
+                    installer.install(client, client.info, [{"id": 2, "name": "unrelated"}])
+                self.assertIs(caught.exception, error)
+                self.assertEqual([m for m, _ in client.calls], [
+                    "Switch.GetStatus", "Switch.GetConfig", "Switch.SetConfig", "Switch.Set"])
+                self.assertEqual(client.calls[-1], ("Switch.Set", {"id": 0, "on": False}))
+                self.assertEqual(client.native != before, applied)
+                new_backups = set(self.root.glob("shelly_config_backup*.json")) - existing
+                self.assertEqual(len(new_backups), 1)
+                backup = json.loads(new_backups.pop().read_text(encoding="utf-8"))
+                self.assertEqual(backup["switch"], before)
+                self.assertFalse((self.root / "installation_receipt.json").exists())
+
+    def test_failed_off_does_not_mask_first_write_error(self):
+        client = FakeClient()
+        client.fail_after_apply["Switch.SetConfig"] = TimeoutError("lost reply")
+        client.fail_once["Switch.Set"] = RuntimeError("OFF rejected")
+        with contextlib.redirect_stderr(io.StringIO()) as errors:
+            with self.assertRaisesRegex(TimeoutError, "lost reply"):
+                installer.install(client, client.info, [])
+        self.assertIn("Cannot verify the final state", errors.getvalue())
+        self.assertEqual(client.calls[-1], ("Switch.Set", {"id": 0, "on": False}))
+        self.assertFalse(any(m.startswith("Script.") for m, _ in client.calls))
+        self.assertFalse((self.root / "installation_receipt.json").exists())
+
+    def test_unknown_script_id_never_targets_an_existing_script(self):
+        client = FakeClient()
+        client.fail_after_apply["Script.Create"] = TimeoutError("unknown script ID")
+        with self.assertRaisesRegex(TimeoutError, "unknown script ID"):
+            installer.install(client, client.info, [{"id": 2, "name": "unrelated"}])
+        self.assertEqual(client.calls[-1], ("Switch.Set", {"id": 0, "on": False}))
+        self.assertEqual([m for m, _ in client.calls if m.startswith("Script.")], ["Script.Create"])
+
+    def test_lost_autostart_reply_disables_and_stops_only_new_script(self):
+        client = FakeClient()
+        client.fail_after_apply["Script.SetConfig"] = TimeoutError("autostart lost")
+        with self.assertRaisesRegex(TimeoutError, "autostart lost"):
+            installer.install(client, client.info, [{"id": 2, "name": "unrelated"}])
+        self.assertEqual(client.calls[-4:], [
+            ("Script.SetConfig", {"id": 7, "config": {"enable": True}}),
+            ("Switch.Set", {"id": 0, "on": False}),
+            ("Script.SetConfig", {"id": 7, "config": {"enable": False}}),
+            ("Script.Stop", {"id": 7}),
+        ])
+        self.assertFalse(client.running)
+        self.assertFalse(client.enabled)
+        self.assertFalse((self.root / "installation_receipt.json").exists())
 
     def test_readback_failure_prevents_start_and_disables_new_script(self):
         client=FakeClient()

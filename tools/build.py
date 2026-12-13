@@ -5,6 +5,7 @@ import base64
 import gzip
 import hashlib
 import json
+import re
 from icons import build as build_icons
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -16,7 +17,11 @@ def getter(name,raw):
 
 def build():
     build_icons(ROOT)
-    version=(ROOT/'VERSION').read_text(encoding='utf-8').strip()
+    # Installer-only releases must leave the script and its dashboard unchanged.
+    controller=(ROOT/'src/controller.js').read_text(encoding='utf-8')
+    version_match=re.search(r'^var ESC_VERSION = "([^"]+)";$',controller,re.MULTILINE)
+    if not version_match:raise RuntimeError('Missing ESC_VERSION in the controller')
+    version=version_match[1]
     html=(ROOT/'ui/index.html').read_text(encoding='utf-8')
     css=(ROOT/'ui/style.css').read_text(encoding='utf-8')
     parts=[(ROOT/('ui/client'+str(i)+'.js')).read_text(encoding='utf-8') for i in range(4)]
@@ -30,7 +35,7 @@ def build():
     for name,path in [('WEB_ICON180','ui/assets/icon-180.png'),('WEB_ICON192','ui/assets/icon-192.png'),('WEB_MANIFEST','ui/app.webmanifest')]:
         output+=getter(name,(ROOT/path).read_bytes())
     output+='function WEB_JS(q){if(q==="part=1")return WEB_JS1();if(q==="part=2")return WEB_JS2();if(q==="part=3")return WEB_JS3();return WEB_JS0();}\n'
-    output+=(ROOT/'src/controller.js').read_text(encoding='utf-8')
+    output+=controller
     if len(output.encode('utf-8'))>=65535:raise RuntimeError('Script exceeds the device upload limit')
     (ROOT/'dist').mkdir(exist_ok=True)
     (ROOT/'dist/Ebike_Smart_Charge.js').write_bytes(output.encode('utf-8'))

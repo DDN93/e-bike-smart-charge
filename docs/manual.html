@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Local e-bike charging targets for Shelly Plug M Gen3 EU. English manual and simulated demo."><title>User manual · E-bike Smart Charge</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="site.css"></head><body><header><nav><strong class="brand"><img src="icon.png" alt="">E-bike Smart Charge</strong><a href="index.html">Overview</a><a href="quick-start.html">Picture guide</a><a href="manual.html">Manual</a><a href="demo.html">Try the demo</a></nav></header><main><h1 id="e-bike-smart-charge-user-manual">E-bike Smart Charge — user manual</h1>
-<p>Version 1.0.0-rc.2 · English public release candidate</p>
+<p>Package 1.0.0-rc.3 · English public release candidate</p>
+<p><strong>Already using the dashboard?</strong> You can keep using it. This update changes the installer on your computer. The controller on the plug and the demo still show 1.0.0-rc.2. No reinstall, reset or settings change is needed for this update.</p>
 <p>Prefer pictures? Follow the <a href="quick-start.html">illustrated quick-start guide</a>, with numbered screenshots and short instructions.</p>
 <h2 id="1-what-you-need">1. What you need</h2>
 <ul>
@@ -11,12 +12,20 @@
 <p>This release is limited to that exact plug model. Review existing automations, schedules, actions and other integrations that can switch its output before dedicating it to charging. The official device documentation says scripting is available when Matter is disabled. Review existing Matter integrations first; the installer does not disable Matter or reset the device.</p>
 <h2 id="2-install-on-a-new-plug">2. Install on a new plug</h2>
 <p>Physically disconnect the charger from the Shelly and leave its relay off throughout installation and restart checks.</p>
-<p>Download and extract the complete release ZIP. Keep the folder structure intact. With Python 3.9+ installed, open a terminal in the extracted folder:</p>
-<pre><code>python tools/install.py --host 192.168.33.1 --check
-python tools/install.py --host 192.168.33.1 --install</code></pre>
-<p>The address above is the standard direct-access address. On a home LAN, replace it with the address shown by your router or the Shelly interface. The check command reads compatibility and state without changing configuration.</p>
+<p>Download and extract the <a href="https://github.com/DDN93/e-bike-smart-charge/releases/download/v1.0.0-rc.3/e-bike-smart-charge-1.0.0-rc.3.zip">complete 1.0.0-rc.3 ZIP</a>. Keep the folder structure intact. With Python 3.9+ installed, open a terminal in the extracted folder and run the compatibility check.</p>
+<pre><code>python tools/install.py --host 192.168.33.1 --check</code></pre>
+<p>Only continue after the check succeeds and the relay shows OFF.</p>
+<pre><code>python tools/install.py --host 192.168.33.1 --install</code></pre>
+<p>The address above is the standard direct-access address. On a home LAN, replace it with the address shown by your router or the Shelly interface. Run <code>--check</code> first. It reads compatibility and state without changing the plug or writing a local backup. It can report an ON relay. Make sure the relay is OFF before installation.</p>
+<p>Both commands use <code>Shelly.ListMethods</code> to check which RPC methods the current user can call. The check covers the script list (<code>Script.List</code>), output backup (<code>Switch.GetConfig</code>), startup settings (<code>Script.SetConfig</code>) and recovery actions (<code>Switch.Set</code> and <code>Script.Stop</code>). It does not send write commands to test them. The installer queries <code>Matter.GetConfig</code> only when available.</p>
+<p>If the list is invalid or a required method is missing, the installer stops before making changes. Review any missing names, check access permissions, firmware and Matter settings, then repeat <code>--check</code>.</p>
 <p>Installation refuses an unsupported model, old firmware, enabled Matter, an already running script, an existing script with the same name or an on relay. It preserves native power/current/voltage protection limits, saves the previous output configuration locally, creates a new script and uploads the complete bundle in small UTF-8 chunks. It compares all code read back from the plug with the release file, starts the service and checks its web assets. If successful, it enables automatic script startup and prints the dashboard URL.</p>
-<p>If the plug already has a charging controller, use the update procedure instead. The installer is for new installations and does not migrate or overwrite existing scripts.</p>
+<p>After a successful installation, <code>installation_receipt.json</code> lists the package as <code>version</code> and the script as <code>controller_version</code>. For this release the expected values are 1.0.0-rc.3 and 1.0.0-rc.2 respectively.</p>
+<p>The installer is for new installations. It does not migrate or overwrite existing scripts. If you already use rc.2, skip installation. Section 11 covers future controller updates.</p>
+<h3 id="if-installation-stops-with-an-error">If installation stops with an error</h3>
+<p>Keep the charger disconnected. The installer saves the original output settings in <code>shelly_config_backup.json</code> or a timestamped copy before its first write. A timeout can occur after the plug has applied a change.</p>
+<p>If an error occurs from the first <code>Switch.SetConfig</code> request onward, the installer attempts to switch the relay off. Only when it has received the new script ID does it also try to disable automatic startup and stop that script. It keeps the script for inspection and does not automatically restore the previous output settings.</p>
+<p>Check the relay, output settings and Scripts list in the Shelly interface before retrying. If a reply was lost, a new script may exist even without a reported ID. If the installer cannot verify the final state, leave the charger disconnected until you have checked it.</p>
 <h2 id="3-install-using-the-shelly-browser-interface">3. Install using the Shelly browser interface</h2>
 <p>Open the native Shelly web interface, then Scripts. Create a script named <strong>E-bike Smart Charge</strong>, paste the complete contents of <code>dist/Ebike_Smart_Charge.js</code>, save it and start it. Enable <strong>Run on startup</strong>. Note the assigned script ID.</p>
 <p>Open <code>http://&lt;plug-ip&gt;/script/&lt;script-id&gt;/ui</code>, replacing both placeholders. There is no trailing slash after <code>ui</code>. A script with ID 7, for example, uses <code>/script/7/ui</code>.</p>

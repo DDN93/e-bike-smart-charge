@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.0-rc.3 · 13 December 2026
+
+This update is for new installations. If your dashboard already works, keep the installed script and your settings. The controller and dashboard are byte-for-byte identical to 1.0.0-rc.2.
+
+- Both installer commands check for all 12 required operations after device discovery. The installer lists missing operations before writing to the plug.
+- A rejected first configuration write or a lost reply now triggers an attempt to switch the relay off. The installer only disables startup and stops a script when it has received the new script ID.
+- The manual explains how to inspect an incomplete installation. The local receipt records the installer and controller versions separately.
+- Offline tests cover missing operations, a malformed list, backup errors and lost replies. No charging behaviour, electrical protection limits or saved data formats changed.
+
+Use the rc.3 ZIP for new installations. Earlier packages remain available for reference.
+
 ## 1.0.0-rc.2
 
 Public English release candidate.

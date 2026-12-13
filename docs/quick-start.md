@@ -8,10 +8,12 @@ Read the [full manual](manual.md) for compatibility, installation and the limits
 
 ## 0. Prepare and install
 
+**Already installed?** The rc.3 update is for the computer installer. Your dashboard can keep showing rc.2. Skip to step 1 if you are setting up an existing controller.
+
 ![Installation overview — illustrated sequence](screenshots/00-install.svg)
 
 1. Disconnect the charger physically and switch the relay off.
-2. Install `dist/Ebike_Smart_Charge.js` using the installer or the native Shelly Scripts page. Note the assigned script ID.
+2. Use the [new installation guide](manual.md#2-install-on-a-new-plug) for the rc.3 installer or paste `dist/Ebike_Smart_Charge.js` on the native Shelly Scripts page. Note the assigned script ID.
 3. Enable Run on startup. Keep native Auto ON disabled.
 4. Open the dashboard, confirm Ready and Plug off, then perform the disconnected restart check described in the manual.
 

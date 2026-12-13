@@ -6,21 +6,29 @@ E-bike Smart Charge runs directly on a compatible Shelly plug. Choose a target, 
 
 ![E-bike Smart Charge icon](ui/assets/icon-192.png)
 
-**Release candidate: 1.0.0-rc.2.** The English public build is software-tested. A preceding controller build was checked on Plug M Gen3 EU with firmware 2.2.0. This release has not been installed on a second physical plug or validated with every battery and charger. Observe your first charge.
+**Release candidate 1.0.0-rc.3 · Installer update**
+
+Already using the dashboard? **No reinstall is needed.** The plug still shows 1.0.0-rc.2 because its controller is unchanged. For new installations, rc.3 checks that the plug supports every required command before writing settings and attempts to turn the relay off if the first write fails.
+
+The English public build has been tested in simulation. A preceding controller build was checked on Plug M Gen3 EU with firmware 2.2.0. Observe the first real charge.
 
 ## Start here
 
 - [Live English website](https://ddn93.github.io/e-bike-smart-charge/) · [Online picture guide](https://ddn93.github.io/e-bike-smart-charge/quick-start.html) · [Interactive simulated demo](https://ddn93.github.io/e-bike-smart-charge/demo.html)
-- [Download release 1.0.0-rc.2](https://github.com/DDN93/e-bike-smart-charge/releases/tag/v1.0.0-rc.2).
+- [Download the complete 1.0.0-rc.3 ZIP](https://github.com/DDN93/e-bike-smart-charge/releases/download/v1.0.0-rc.3/e-bike-smart-charge-1.0.0-rc.3.zip) · [Release notes](https://github.com/DDN93/e-bike-smart-charge/releases/tag/v1.0.0-rc.3)
 - [Picture guide](docs/quick-start.md): numbered screenshots and a short sequence for each operation.
 - [User manual](docs/manual.md): installation, battery setup, daily use, direct Wi-Fi and updates.
 - [Offline demo](preview.html): download the repository or release ZIP, then open this file in a browser. GitHub displays HTML source rather than running it.
 - **Installable script:** [dist/Ebike_Smart_Charge.js](dist/Ebike_Smart_Charge.js).
 - **Project website:** the GitHub Pages deployment contains an English introduction, manual and interactive simulated demo. The demo never controls a real plug.
 
+<!-- repository-only -->
 ## Cola Bear 2.0 version archive
 
 The [separate Cola Bear 2.0 archive](https://github.com/DDN93/e-bike-smart-charge/tree/main/variants/cola-bear-2.0) preserves the Italian Varstrom Smart Charge 1.4.0 application previously verified on a plug, including its original branding, local Home icons, source and a dedicated download ZIP. It also documents the 48 V / 20 Ah / 3 A reference setup and same-ID recovery procedure. The generic English release remains at the repository root; the dedicated archive is downloaded separately.
+
+The installer in this historical archive predates the rc.3 fix. Working installations need no changes. For recovery, follow the [Italian same-ID instructions](https://github.com/DDN93/e-bike-smart-charge/blob/main/variants/cola-bear-2.0/RIPRISTINO.md) to keep the original interface and settings.
+<!-- /repository-only -->
 
 ## What it does
 
@@ -41,7 +49,7 @@ This first public release accepts **Shelly Plug M Gen3 EU, model `S3PL-30110EU`*
 
 ## Quick installation
 
-Disconnect the charger physically and switch the relay off. Download the complete release, connect to the plug on your local network and run:
+For a new installation, physically disconnect the charger and switch the relay off. Extract the complete ZIP and connect to the plug on your local network. Run the first command and review its result before running the second.
 
 ```sh
 python tools/install.py --host 192.168.33.1 --check
@@ -62,7 +70,7 @@ python tools/site.py
 python tools/check.py
 ```
 
-The build embeds gzip web resources and small local icons, keeps five HTTP endpoints and checks the 65,535-byte script budget. Tests cover the controller, UI, installer, icons and release integrity using simulated devices. CI runs these checks; a separate workflow can publish the static website through GitHub Pages.
+The build embeds gzip web resources and small local icons, keeps five HTTP endpoints and checks the 65,535-byte script budget. Tests cover the controller, UI, installer, icons and release integrity using simulated devices. The repository runs these checks and publishes the manual through GitHub Pages. `VERSION` identifies the package. `dist/manifest.json` identifies the bundled controller.
 
 ## Project files
 

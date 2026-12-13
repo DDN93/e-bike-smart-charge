@@ -22,6 +22,15 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = {"S3PL-30110EU"}
 NAME = "E-bike Smart Charge"
+INSTALLER_VERSION = "1.0.0-rc.3"
+
+# Shelly.GetDeviceInfo and Shelly.ListMethods have already succeeded by the
+# time this inventory is checked. Include the RPCs needed for cleanup, too.
+REQUIRED_METHODS = frozenset({
+    "Switch.GetStatus", "Switch.GetConfig", "Switch.SetConfig", "Switch.Set",
+    "Script.List", "Script.Create", "Script.PutCode", "Script.GetCode",
+    "Script.Start", "Script.GetStatus", "Script.SetConfig", "Script.Stop",
+})
 
 
 class SHA256Digest(urllib.request.HTTPDigestAuthHandler):
@@ -96,10 +105,14 @@ def check(client):
         raise RuntimeError("Firmware 2.2.0 or later is required. Install an official stable release using the Shelly interface.")
     if info.get("auth_en"):
         client.authenticate()
-    methods = set(client.rpc("Shelly.ListMethods").get("methods", []))
-    needed = {"Script.Create", "Script.PutCode", "Script.GetCode", "Script.Start", "Script.GetStatus", "Switch.GetStatus", "Switch.SetConfig"}
-    if not needed.issubset(methods):
-        raise RuntimeError("Scripting APIs unavailable. Check Matter and firmware in the Shelly interface.")
+    listing = client.rpc("Shelly.ListMethods")
+    methods = listing.get("methods") if isinstance(listing, dict) else None
+    if not isinstance(methods, list) or not all(isinstance(m, str) for m in methods):
+        raise RuntimeError("Invalid response from Shelly.ListMethods. Expected a list of RPC names.")
+    missing = sorted(REQUIRED_METHODS.difference(methods))
+    if missing:
+        raise RuntimeError("Missing required RPC methods: " + ", ".join(missing)
+                           + ". Check permissions, Matter and firmware in the Shelly interface.")
     if "Matter.GetConfig" in methods and client.rpc("Matter.GetConfig").get("enable"):
         raise RuntimeError("Matter is enabled. Review existing integrations before disabling it in the Shelly interface, then restart if required.")
     status = client.rpc("Switch.GetStatus", {"id": 0})
@@ -135,9 +148,10 @@ def install(client, info, scripts):
     safe = {"initial_state":"off","auto_on":False,"auto_off":True,"auto_off_delay":60}
     if "autorecover_voltage_errors" in native:
         safe["autorecover_voltage_errors"] = False
-    client.rpc("Switch.SetConfig", {"id":0,"config":safe})
     sid = None
     try:
+        # A dropped response does not imply the first write was rejected.
+        client.rpc("Switch.SetConfig", {"id":0,"config":safe})
         sid = client.rpc("Script.Create", {"name":NAME})["id"]
         print("Uploading code to script", sid, "...")
         for i, piece in enumerate(utf8_chunks(code)):
@@ -182,7 +196,8 @@ def install(client, info, scripts):
         url = client.base+"/script/"+str(sid)+"/ui"
         receipt = {"model":info["model"],"firmware":info.get("ver"),"script_id":sid,
             "dashboard":url,"running":diag.get("running"),"mem_used":diag.get("mem_used"),
-            "mem_peak":diag.get("mem_peak"),"mem_free":diag.get("mem_free"),"version":"1.0.0-rc.2"}
+            "mem_peak":diag.get("mem_peak"),"mem_free":diag.get("mem_free"),
+            "version":INSTALLER_VERSION,"controller_version":manifest.get("version")}
         (ROOT / "installation_receipt.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8")
         print("Installation complete. No charging session started.")
         print("Open:",url)
@@ -204,6 +219,9 @@ def install(client, info, scripts):
             print("Cannot verify the final state: leave the charger disconnected.",file=sys.stderr)
         if sid is not None:
             print("Installation incomplete. Script kept for diagnostics, ID:",sid,file=sys.stderr)
+        else:
+            print("No new script ID confirmed. Output settings may have changed. "
+                  "Inspect the plug with the charger disconnected.", file=sys.stderr)
         raise
 
 

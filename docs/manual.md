@@ -1,6 +1,8 @@
 # E-bike Smart Charge — user manual
 
-Version 1.0.0-rc.2 · English public release candidate
+Package 1.0.0-rc.3 · English public release candidate
+
+**Already using the dashboard?** You can keep using it. This update changes the installer on your computer. The controller on the plug and the demo still show 1.0.0-rc.2. No reinstall, reset or settings change is needed for this update.
 
 Prefer pictures? Follow the [illustrated quick-start guide](quick-start.md), with numbered screenshots and short instructions.
 
@@ -17,18 +19,37 @@ This release is limited to that exact plug model. Review existing automations, s
 
 Physically disconnect the charger from the Shelly and leave its relay off throughout installation and restart checks.
 
-Download and extract the complete release ZIP. Keep the folder structure intact. With Python 3.9+ installed, open a terminal in the extracted folder:
+Download and extract the [complete 1.0.0-rc.3 ZIP](https://github.com/DDN93/e-bike-smart-charge/releases/download/v1.0.0-rc.3/e-bike-smart-charge-1.0.0-rc.3.zip). Keep the folder structure intact. With Python 3.9+ installed, open a terminal in the extracted folder and run the compatibility check.
 
 ```sh
 python tools/install.py --host 192.168.33.1 --check
+```
+
+Only continue after the check succeeds and the relay shows OFF.
+
+```sh
 python tools/install.py --host 192.168.33.1 --install
 ```
 
-The address above is the standard direct-access address. On a home LAN, replace it with the address shown by your router or the Shelly interface. The check command reads compatibility and state without changing configuration.
+The address above is the standard direct-access address. On a home LAN, replace it with the address shown by your router or the Shelly interface. Run `--check` first. It reads compatibility and state without changing the plug or writing a local backup. It can report an ON relay. Make sure the relay is OFF before installation.
+
+Both commands use `Shelly.ListMethods` to check which RPC methods the current user can call. The check covers the script list (`Script.List`), output backup (`Switch.GetConfig`), startup settings (`Script.SetConfig`) and recovery actions (`Switch.Set` and `Script.Stop`). It does not send write commands to test them. The installer queries `Matter.GetConfig` only when available.
+
+If the list is invalid or a required method is missing, the installer stops before making changes. Review any missing names, check access permissions, firmware and Matter settings, then repeat `--check`.
 
 Installation refuses an unsupported model, old firmware, enabled Matter, an already running script, an existing script with the same name or an on relay. It preserves native power/current/voltage protection limits, saves the previous output configuration locally, creates a new script and uploads the complete bundle in small UTF-8 chunks. It compares all code read back from the plug with the release file, starts the service and checks its web assets. If successful, it enables automatic script startup and prints the dashboard URL.
 
-If the plug already has a charging controller, use the update procedure instead. The installer is for new installations and does not migrate or overwrite existing scripts.
+After a successful installation, `installation_receipt.json` lists the package as `version` and the script as `controller_version`. For this release the expected values are 1.0.0-rc.3 and 1.0.0-rc.2 respectively.
+
+The installer is for new installations. It does not migrate or overwrite existing scripts. If you already use rc.2, skip installation. Section 11 covers future controller updates.
+
+### If installation stops with an error
+
+Keep the charger disconnected. The installer saves the original output settings in `shelly_config_backup.json` or a timestamped copy before its first write. A timeout can occur after the plug has applied a change.
+
+If an error occurs from the first `Switch.SetConfig` request onward, the installer attempts to switch the relay off. Only when it has received the new script ID does it also try to disable automatic startup and stop that script. It keeps the script for inspection and does not automatically restore the previous output settings.
+
+Check the relay, output settings and Scripts list in the Shelly interface before retrying. If a reply was lost, a new script may exist even without a reported ID. If the installer cannot verify the final state, leave the charger disconnected until you have checked it.
 
 ## 3. Install using the Shelly browser interface
 

@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - run: python tools/build.py
+      # Report the exact committed download. The offline workflow also tests a fresh build.
       - run: python tools/site.py
       - run: python tools/check.py
       - uses: actions/upload-pages-artifact@v3
