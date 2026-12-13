@@ -1,10 +1,19 @@
 # Ripristino della versione per Cola Bear 2.0
 
-Questa cartella conserva **Varstrom Smart Charge 1.4.0**, in italiano, con il riferimento **COLA BEAR 2.0**, le risorse gzip e il logo Varstrom sulla Home. Il file installabile è la copia già verificata sulla presa: non è la versione generica inglese del progetto principale.
+**Se la presa funziona già, lasciala così.** Il 13 dicembre 2026 è stato aggiornato l’installatore per computer alla **revisione 2**. Il programma sulla presa resta **Varstrom Smart Charge 1.4.0**, con l’interfaccia italiana, la scritta COLA BEAR 2.0 e il logo Varstrom.
+
+| Situazione | Cosa fare |
+| --- | --- |
+| L’app si apre e funziona | Nessuna operazione |
+| Lo script esiste ma devi ripristinarne il codice | Segui il punto 3A e conserva lo stesso ID |
+| La presa è nuova o è stata azzerata e lo script manca | Segui il punto 3B con il nuovo installatore |
+| L’installazione si è interrotta | Prima di riprovare, leggi il punto 3C |
 
 ## 1. Recupera i file da GitHub
 
-Scarica lo ZIP dedicato `Varstrom_Smart_Charge_Cola_Bear_2.0_v1.4.0.zip` indicato nel README ed estrailo. Il file da installare è:
+Scarica lo [ZIP di ripristino Cola Bear 2.0](https://raw.githubusercontent.com/DDN93/e-bike-smart-charge/main/variants/cola-bear-2.0/Varstrom_Smart_Charge_Cola_Bear_2.0_v1.4.0.zip) ed estrailo in una cartella nuova. Il nome dello ZIP contiene la versione del programma sulla presa e rimane uguale. Se hai una copia di prima del 13 dicembre 2026, scarica quella aggiornata.
+
+Apri la cartella `cola-bear-2.0`. Il programma da caricare sulla presa è questo file.
 
 ```text
 dist/Varstrom_Smart_Charge.js
@@ -12,13 +21,14 @@ dist/Varstrom_Smart_Charge.js
 
 `Varstrom_Anteprima_v1.4.0.html` è soltanto una simulazione apribile nel browser. Non va caricato come script sulla Shelly.
 
-Per controllare la copia prima del ripristino, dalla cartella estratta esegui:
+Puoi verificare lo ZIP estratto anche senza avere la Shelly a portata di mano. Su Windows apri il terminale nella cartella `cola-bear-2.0` e usa Python 3.9 o successivo. Puoi sostituire `python` con `py`.
 
 ```sh
+python tools/install.py --version
 python tools/check_archive.py
 ```
 
-Il controllo è locale e non comanda la presa. Il codice installabile deve avere 56.900 byte e SHA256:
+Questi due comandi funzionano senza rete. Il primo deve indicare **installatore revisione 2**. Il secondo verifica i file estratti. Quando lo ZIP esterno non è nella cartella, `zip_verified: false` è normale. Il codice installabile deve avere 56.900 byte e questa impronta SHA-256.
 
 ```text
 9ac6cd8872ecdbdea1be86f99712977445424a2800401650e3767b262d973f6a
@@ -32,15 +42,43 @@ La copia è stata collaudata su **Shelly Plug M Gen3 EU, modello S3PL-30110EU, f
 
 Apri l'interfaccia nativa Shelly. Se Scripts non è disponibile, controlla firmware e Matter. Prima di disabilitare Matter, verifica se esistono integrazioni che lo usano. Controlla anche scene, pianificazioni, azioni e altri script che possono comandare la stessa uscita; non cancellarli automaticamente.
 
-## 3. Ripristina lo stesso script
+## 3. Scegli come ripristinare il programma
 
-Se esiste già **Varstrom Smart Charge**, conserva il suo ID: nella configurazione originale è **1**. Salva il codice esistente, arresta lo script, sostituiscine tutto il contenuto con `dist/Varstrom_Smart_Charge.js`, salva e avvialo.
+### 3A. Lo script è ancora presente
 
-Non cancellare lo slot e non creare un duplicato per sostituire un'installazione esistente. Impostazioni, calibrazione e riepilogo compatibili rimangono nella memoria dello stesso slot. L'installatore storico `tools/install.py` serve alle nuove installazioni e non va usato per aggiornare uno script esistente.
+Se esiste già **Varstrom Smart Charge**, conserva il suo ID. Nella configurazione originale è **1**. Non usare `--install` e non cancellare lo script. Se devi sostituire il codice, salva prima una copia, arresta lo script, incolla il contenuto completo di `dist/Varstrom_Smart_Charge.js` nello stesso script, salva e avvialo. Controlla che **Run on startup** sia abilitato. In questo modo conservi le impostazioni, la calibrazione e il riepilogo compatibili presenti in quello spazio.
 
-Su una presa nuova o resettata crea uno script chiamato **Varstrom Smart Charge**, incolla il file completo, salva e avvia. Annota l'ID assegnato: potrebbe essere diverso da 1. Abilita **Run on startup**. Mantieni **Auto ON nativo disabilitato**.
+### 3B. Presa nuova o azzerata, senza lo script
 
-Apri:
+Collega il computer alla rete della Shelly. Con il collegamento diretto usa l’indirizzo indicato qui sotto. Se usi il router, sostituiscilo in entrambi i comandi con l’indirizzo della presa. Sono due passaggi separati.
+
+**1. Controlla la compatibilità.** Questo comando legge lo stato della presa senza modificarlo.
+
+```sh
+python tools/install.py --host 192.168.33.1 --check
+```
+
+Se trovi uno script esistente, torna al punto 3A. Se mancano operazioni richieste, controlla autorizzazioni, firmware e Matter. Prosegui solo dopo una verifica riuscita, con relè **SPENTO** e caricabatterie fisicamente scollegato.
+
+**2. Installa il programma.** Esegui il secondo comando soltanto se devi creare lo script.
+
+```sh
+python tools/install.py --host 192.168.33.1 --install
+```
+
+L’installatore controlla il file locale, poi salva la configurazione dell’uscita in `backup_configurazione_shelly.json` o in una copia con data e numero progressivo. Crea lo script, rilegge il codice caricato e lo confronta con il file. Verifica l’avvio a relè spento e le nove risorse dell’interfaccia, poi abilita l’avvio automatico del servizio. Non avvia una ricarica. Al termine salva l’indirizzo e l’ID in `installazione_riuscita.json`. Conserva questi file in privato.
+
+In alternativa puoi creare lo script a mano dalla pagina Shelly con il metodo A di `LEGGIMI.html`. Scegli un solo metodo. Il nuovo ID potrebbe essere diverso da 1.
+
+### 3C. L’installazione si è interrotta
+
+Lascia scollegato il caricabatterie. Dalla prima richiesta di configurazione l’installatore tenta di spegnere il relè in caso di errore. Solo se conosce l’ID del nuovo script tenta anche di disabilitarne l’avvio automatico e fermarlo. Non elimina script e non ripristina automaticamente le impostazioni precedenti.
+
+Una risposta persa può nascondere una modifica già avvenuta. Anche senza un ID comunicato potrebbe essere stato creato uno script. Controlla il relè, le impostazioni dell’uscita e la lista **Scripts** nella pagina Shelly prima di ripetere l’operazione. Se lo script è presente, segui il punto 3A. Non considerare il tentativo di spegnimento una conferma dello stato fisico.
+
+### 3D. Apri l’interfaccia
+
+Dopo il completamento mantieni **Auto ON** disabilitato. Usa l’indirizzo stampato dall’installatore oppure componilo così.
 
 ```text
 http://<IP-DELLA-PRESA>/script/<ID>/ui

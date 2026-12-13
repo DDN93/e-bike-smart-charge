@@ -25,7 +25,7 @@ def main():
     with zipfile.ZipFile(archive,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         for path in selected+[ROOT/'SHA256SUMS.txt']:
             name='cola-bear-2.0/'+path.relative_to(ROOT).as_posix()
-            info=zipfile.ZipInfo(name,date_time=(2026,12,4,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;info.external_attr=0o100644<<16
+            info=zipfile.ZipInfo(name,date_time=(2026,12,13,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;info.external_attr=0o100644<<16
             z.writestr(info,path.read_bytes())
     digest=hashlib.sha256(archive.read_bytes()).hexdigest()
     (ROOT/(NAME+'.sha256')).write_text(digest+'  '+NAME+'\n',encoding='utf-8',newline='')

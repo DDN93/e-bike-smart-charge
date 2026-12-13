@@ -12,6 +12,8 @@ def main():
     raw=(ROOT/'dist/Varstrom_Smart_Charge.js').read_bytes()
     assert len(raw)==56900 and hashlib.sha256(raw).hexdigest()==EXPECTED,'Installed code copy differs'
     sums=(ROOT/'SHA256SUMS.txt').read_text(encoding='utf-8').splitlines()
+    members={line.split('  ',1)[1] for line in sums}
+    assert len(members)==len(sums) and {'tools/install.py','tests/installer_test.py','RIPRISTINO.md','dist/Varstrom_Smart_Charge.js'}<=members,'Incomplete file list'
     for line in sums:
         digest,name=line.split('  ',1)
         path=(ROOT/name).resolve()
@@ -23,6 +25,9 @@ def main():
         assert hashlib.sha256(archive.read_bytes()).hexdigest()==expected,'ZIP checksum mismatch'
         with zipfile.ZipFile(archive) as z:
             assert z.testzip() is None
+            expected_members={'cola-bear-2.0/'+n for n in members | {'SHA256SUMS.txt'}}
+            assert sorted(z.namelist())==sorted(expected_members),'Unexpected ZIP contents'
+            assert z.read('cola-bear-2.0/SHA256SUMS.txt')==(ROOT/'SHA256SUMS.txt').read_bytes(),'Outdated checksum list'
             assert z.read('cola-bear-2.0/dist/Varstrom_Smart_Charge.js')==raw
             for line in sums:
                 digest,name=line.split('  ',1)

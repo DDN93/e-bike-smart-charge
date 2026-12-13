@@ -27,7 +27,7 @@ The English public build has been tested in simulation. A preceding controller b
 
 The [separate Cola Bear 2.0 archive](https://github.com/DDN93/e-bike-smart-charge/tree/main/variants/cola-bear-2.0) preserves the Italian Varstrom Smart Charge 1.4.0 application previously verified on a plug, including its original branding, local Home icons, source and a dedicated download ZIP. It also documents the 48 V / 20 Ah / 3 A reference setup and same-ID recovery procedure. The generic English release remains at the repository root; the dedicated archive is downloaded separately.
 
-The installer in this historical archive predates the rc.3 fix. Working installations need no changes. For recovery, follow the [Italian same-ID instructions](https://github.com/DDN93/e-bike-smart-charge/blob/main/variants/cola-bear-2.0/RIPRISTINO.md) to keep the original interface and settings.
+The [Cola Bear 2.0 ZIP](https://raw.githubusercontent.com/DDN93/e-bike-smart-charge/main/variants/cola-bear-2.0/Varstrom_Smart_Charge_Cola_Bear_2.0_v1.4.0.zip) now includes **Italian installer revision 2** for new or reset plugs. The 1.4.0 script remains unchanged. If it already works, no action is needed. The [Italian recovery guide](https://github.com/DDN93/e-bike-smart-charge/blob/main/variants/cola-bear-2.0/RIPRISTINO.md) explains how to preserve an existing script ID or set up a replacement plug.
 <!-- /repository-only -->
 
 ## What it does
