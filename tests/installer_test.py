@@ -41,9 +41,12 @@ class AssetResponse:
 class FakeOpener:
     def __init__(self):
         self.urls = []
+        self.empty_asset = None
 
     def open(self, url, timeout):
         self.urls.append(url)
+        if self.empty_asset and url.endswith("/" + self.empty_asset):
+            return AssetResponse(b"")
         return AssetResponse()
 
 
@@ -53,6 +56,8 @@ class FakeClient:
         self.opener = FakeOpener()
         self.calls = []
         self.fail_once = {}
+        self.reply_once = {}
+        self.corrupt_readback = None
         self.fail_after_apply = {}
         self.info = {"model": "S3PL-30110EU", "ver": "2.2.0", "auth_en": False}
         self.methods = sorted(ALL_METHODS)
@@ -82,6 +87,8 @@ class FakeClient:
         if method in self.fail_once:
             raise self.fail_once.pop(method)
         result = self._respond(method, params)
+        if method in self.reply_once:
+            return self.reply_once.pop(method)
         # A timeout can hide a write already applied by the plug.
         if method in self.fail_after_apply:
             raise self.fail_after_apply.pop(method)
@@ -102,8 +109,9 @@ class FakeClient:
             self.native.update(params["config"])
             return None
         if method == "Switch.Set":
+            was_on = self.status["output"]
             self.status["output"] = params["on"]
-            return {"was_on": not params["on"]}
+            return {"was_on": was_on}
         if method == "Script.List":
             return {"scripts": self.scripts}
         if method == "Script.Create":
@@ -117,7 +125,14 @@ class FakeClient:
         if method == "Script.GetCode":
             raw = self.uploaded.encode("utf-8")
             end = min(params["offset"]+params["len"],len(raw))
-            return {"data":raw[params["offset"]:end].decode("utf-8"),"left":len(raw)-end}
+            result = {"data": raw[params["offset"]:end].decode("utf-8"), "left": len(raw) - end}
+            if self.corrupt_readback == "data":
+                result["data"] = "!" + result["data"][1:]
+            if self.corrupt_readback == "trailing" and end == len(raw):
+                result["left"] += 1
+            if self.corrupt_readback == "early" and params["offset"] == 0:
+                result["left"] = 0
+            return result
         if method == "Script.GetStatus":
             return {"running": self.running, "errors": [], "mem_used": 1000, "mem_peak": 1200, "mem_free": 42000}
         if method == "Script.SetConfig":
@@ -139,9 +154,9 @@ class InstallerTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         (self.root / "dist").mkdir()
-        self.code = "/* UTF-8 fixture: è, ⚡, 🚲 */\n" + "var x = 1;\n" * 400
-        (self.root / "dist" / "Ebike_Smart_Charge.js").write_text(self.code, encoding="utf-8")
-        raw=self.code.encode("utf-8")
+        self.code = "a" * 1023 + "🚲" + "b" * 1020 + "⚡" + "var x = 1;\n" * 400
+        raw = self.code.encode("utf-8")
+        (self.root / "dist" / "Ebike_Smart_Charge.js").write_bytes(raw)
         manifest = {"version": "test-controller", "files": {
             "dist/Ebike_Smart_Charge.js": {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
         }}
@@ -173,6 +188,15 @@ class InstallerTests(unittest.TestCase):
         self.assertGreater(installer.version_tuple("1.10.0"), installer.version_tuple("1.9.9"))
         for bad in [None, "", "old", "1.5"]:
             self.assertEqual(installer.version_tuple(bad), (0, 0, 0))
+
+    def test_version_reads_the_package_without_a_network_client(self):
+        with mock.patch.object(installer, "Client") as client, contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(installer.main(["--version"]), 0)
+        client.assert_not_called()
+        version = (FILE.parents[1] / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertIn("E-bike Smart Charge installer " + version, output.getvalue())
+        self.assertIn("Bundled controller test-controller", output.getvalue())
+        self.assertEqual(list(self.root.iterdir()), [self.root / "dist"])
 
     def test_check_is_read_only_even_when_relay_is_on(self):
         client = FakeClient()
@@ -238,8 +262,31 @@ class InstallerTests(unittest.TestCase):
         installer.check(client)
         self.assertNotIn("Matter.GetConfig", [name for name, _ in client.calls])
 
+    def test_malformed_preflight_replies_stop_both_modes(self):
+        replies = {
+            "Shelly.GetDeviceInfo": [None, {"model": "S3PL-30110EU", "ver": 2}],
+            "Matter.GetConfig": [None, {}, {"enable": 0}],
+            "Switch.GetStatus": [None, {}, {"output": False, "aenergy": None, "apower": 0},
+                                 {"output": 0, "aenergy": {"total": 0}, "apower": 0}],
+            "Script.List": [None, {}, {"scripts": None}, {"scripts": [None]},
+                            {"scripts": [{"id": True, "name": "other", "running": False}]},
+                            {"scripts": [{"id": 2, "name": "other"}]},
+                            {"scripts": [{"id": 2, "running": False}]}],
+        }
+        for method, values in replies.items():
+            for value in values:
+                for mode in ("--check", "--install"):
+                    with self.subTest(method=method, reply=value, mode=mode):
+                        client = FakeClient()
+                        client.reply_once[method] = value
+                        with mock.patch.object(installer, "Client", return_value=client):
+                            self.assertEqual(installer.main([mode]), 1)
+                        self.assertEqual(client.calls[-1][0], method)
+                        self.assertFalse(any(m.endswith(".SetConfig") for m, _ in client.calls))
+                        self.assertEqual(list(self.root.iterdir()), [self.root / "dist"])
+
     def test_unknown_model_and_old_firmware_fail_without_changes(self):
-        for key, value in [("model", "SONOFF-S60"), ("ver", "1.4.99")]:
+        for key, value in [("model", "SONOFF-S60"), ("model", "S3PL-00112EU"), ("ver", "2.1.99"), ("ver", "1.4.99")]:
             client = FakeClient()
             client.info[key] = value
             with self.assertRaises(RuntimeError):
@@ -305,7 +352,168 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(receipt["dashboard"], "http://192.168.33.1/script/7/ui")
         self.assertEqual(receipt["version"], (FILE.parents[1] / "VERSION").read_text(encoding="utf-8").strip())
         self.assertEqual(receipt["controller_version"], "test-controller")
+        self.assertIs(receipt["code_readback_verified"], True)
+        self.assertEqual(client.opener.urls, [client.base + "/script/7/" + part for part in (
+            "ui", "style", "client?part=0", "client?part=1", "client?part=2", "client?part=3",
+            "client?asset=icon180-v1", "client?asset=icon192-v1", "client?asset=manifest-v1",
+        )])
+
+    def test_full_english_package_on_a_simulated_plug(self):
+        # The CLI exercises the actual packaged script. No sockets or real device.
+        client = FakeClient()
+        client.sid = 1
+        for name in ("Ebike_Smart_Charge.js", "manifest.json"):
+            (self.root / "dist" / name).write_bytes((FILE.parents[1] / "dist" / name).read_bytes())
+        with mock.patch.object(installer, "Client", return_value=client):
+            self.assertEqual(installer.main(["--host", "plug.invalid", "--install"]), 0)
+        raw = client.uploaded.encode("utf-8")
+        self.assertEqual(raw, (FILE.parents[1] / "dist" / "Ebike_Smart_Charge.js").read_bytes())
+        manifest = json.loads((self.root / "dist" / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["files"]["dist/Ebike_Smart_Charge.js"],
+                         {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()})
+        receipt = json.loads((self.root / "installation_receipt.json").read_text(encoding="utf-8"))
+        self.assertEqual(receipt["controller_version"], manifest["version"])
+        self.assertIs(receipt["code_readback_verified"], True)
+        self.assertIn(("Script.Create", {"name": "E-bike Smart Charge"}), client.calls)
+        self.assertEqual(sum(m == "Script.PutCode" for m, _ in client.calls), (len(raw) + 1023) // 1024)
+        reads = [p for m, p in client.calls if m == "Script.GetCode"]
+        self.assertEqual(len(reads), (len(raw) + 2047) // 2048)
+        offset = 0
+        for p in reads:
+            self.assertEqual(p["offset"], offset)
+            self.assertEqual(p["id"], 1)
+            self.assertTrue(0 < p["len"] <= 2048)
+            offset += p["len"]
+        self.assertEqual(offset, len(raw))
         self.assertEqual(len(client.opener.urls), 9)
+        self.assertFalse(any(m == "Switch.Set" or m == "Script.Delete" for m, _ in client.calls))
+        self.assertEqual(client.calls[-1], ("Script.SetConfig", {"id": 1, "config": {"enable": True}}))
+
+    def test_intermediate_upload_length_error_aborts_before_the_next_chunk(self):
+        for reply in (None, {}, {"len": 1024}, {"len": "1023"}):
+            with self.subTest(reply=reply):
+                client = FakeClient()
+                client.reply_once["Script.PutCode"] = reply
+                with self.assertRaisesRegex(RuntimeError, "length"):
+                    installer.install(client, client.info, [])
+                # The first full character after 1023 bytes needs four bytes.
+                self.assertEqual(client.uploaded, "a" * 1023)
+                self.assertFalse(any(m in ("Script.GetCode", "Script.Start") for m, _ in client.calls))
+                self.assertEqual(client.calls[-1], ("Script.Stop", {"id": 7}))
+
+    def test_bad_readback_even_at_the_same_length_prevents_start(self):
+        for fault in ("data", "early", "trailing"):
+            with self.subTest(fault=fault):
+                client = FakeClient()
+                client.corrupt_readback = fault
+                with self.assertRaisesRegex(RuntimeError, "readback"):
+                    installer.install(client, client.info, [])
+                self.assertNotIn("Script.Start", [m for m, _ in client.calls])
+                if fault == "early":
+                    self.assertEqual(sum(m == "Script.GetCode" for m, _ in client.calls), 1)
+                self.assertEqual(client.calls[-3:], [
+                    ("Switch.Set", {"id": 0, "on": False}),
+                    ("Script.SetConfig", {"id": 7, "config": {"enable": False}}),
+                    ("Script.Stop", {"id": 7}),
+                ])
+                self.assertFalse((self.root / "installation_receipt.json").exists())
+
+    def test_invalid_or_reused_id_never_receives_script_commands(self):
+        for invalid in (None, -1, 0, True, "2", 2):
+            with self.subTest(invalid=invalid):
+                client = FakeClient()
+                client.sid = invalid
+                with self.assertRaisesRegex(RuntimeError, "new script ID"):
+                    installer.install(client, client.info, [{"id": 2, "name": "existing"}])
+                self.assertEqual([m for m, _ in client.calls if m.startswith("Script.")], ["Script.Create"])
+                self.assertEqual(client.calls[-1], ("Switch.Set", {"id": 0, "on": False}))
+                self.assertFalse((self.root / "installation_receipt.json").exists())
+
+    def test_missing_ui_part_or_icon_prevents_autostart(self):
+        for asset in installer.UI_ASSETS:
+            with self.subTest(asset=asset):
+                client = FakeClient()
+                client.opener.empty_asset = asset
+                with self.assertRaisesRegex(RuntimeError, "UI asset"):
+                    installer.install(client, client.info, [])
+                self.assertEqual([p["config"]["enable"] for m, p in client.calls if m == "Script.SetConfig"],
+                                 [False])
+                self.assertFalse(client.running)
+                self.assertFalse((self.root / "installation_receipt.json").exists())
+
+    def test_keyboard_interrupt_during_first_write_requests_off(self):
+        client = FakeClient()
+        client.fail_after_apply["Switch.SetConfig"] = KeyboardInterrupt()
+        with mock.patch.object(installer, "Client", return_value=client):
+            self.assertEqual(installer.main(["--host", "plug.invalid", "--install"]), 130)
+        self.assertEqual(client.calls[-1], ("Switch.Set", {"id": 0, "on": False}))
+        self.assertNotIn("Script.Create", [m for m, _ in client.calls])
+
+    def test_interrupted_autostart_attempts_all_recovery_steps_even_if_interrupted_again(self):
+        client = FakeClient()
+        client.fail_after_apply["Script.SetConfig"] = KeyboardInterrupt()
+        client.fail_once["Switch.Set"] = KeyboardInterrupt()
+        with mock.patch.object(installer, "Client", return_value=client), \
+                contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(installer.main(["--install"]), 130)
+        self.assertIn("Unconfirmed operations: Switch.Set", errors.getvalue())
+        self.assertEqual(client.calls[-3:], [
+            ("Switch.Set", {"id": 0, "on": False}),
+            ("Script.SetConfig", {"id": 7, "config": {"enable": False}}),
+            ("Script.Stop", {"id": 7}),
+        ])
+        self.assertFalse(client.running or client.enabled)
+        self.assertFalse((self.root / "installation_receipt.json").exists())
+
+    def test_unconfirmed_relay_or_invalid_config_blocks_all_writes(self):
+        for method, response in (
+            ("Switch.GetStatus", None), ("Switch.GetStatus", {}), ("Switch.GetStatus", {"output": 0}),
+            ("Switch.GetConfig", None), ("Switch.GetConfig", {}), ("Switch.GetConfig", {"id": False}),
+            ("Switch.GetConfig", {"id": 1}), ("Switch.GetConfig", {"id": "0"}),
+        ):
+            with self.subTest(method=method, response=response):
+                client = FakeClient()
+                client.reply_once[method] = response
+                with self.assertRaises(RuntimeError):
+                    installer.install(client, client.info, [])
+                self.assertEqual(client.calls[-1][0], method)
+                self.assertTrue(all(m in ("Switch.GetStatus", "Switch.GetConfig") for m, _ in client.calls))
+                self.assertEqual(list(self.root.iterdir()), [self.root / "dist"])
+
+    def test_invalid_startup_confirmation_never_enables_autostart(self):
+        for method, reply in (
+            ("Script.GetStatus", None), ("Script.GetStatus", {"running": "false"}),
+            ("HTTP GET", None), ("HTTP GET", {"ready": "false", "relay": False}),
+            ("HTTP GET", {"ready": True, "relay": 0}),
+        ):
+            with self.subTest(method=method, reply=reply):
+                client = FakeClient()
+                if method == "HTTP GET":
+                    client.request = mock.Mock(return_value=reply)
+                else:
+                    client.reply_once[method] = reply
+                with self.assertRaises(RuntimeError):
+                    installer.install(client, client.info, [])
+                self.assertEqual([p["config"]["enable"] for m, p in client.calls if m == "Script.SetConfig"],
+                                 [False])
+                self.assertFalse(client.running)
+                self.assertFalse((self.root / "installation_receipt.json").exists())
+
+    def test_changed_line_endings_and_empty_files_fail_before_backup(self):
+        raw = self.code.encode("utf-8")
+        for data in (raw.replace(b"\n", b"\r\n"), b""):
+            client = FakeClient()
+            (self.root / "dist" / "Ebike_Smart_Charge.js").write_bytes(data)
+            if not data:
+                # Empty files must fail even if the manifest happens to match.
+                path = self.root / "dist" / "manifest.json"
+                manifest = json.loads(path.read_text(encoding="utf-8"))
+                manifest["files"][installer.SCRIPT_PATH] = {"bytes": 0, "sha256": hashlib.sha256(data).hexdigest()}
+                path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "integrity"):
+                installer.install(client, client.info, [])
+            self.assertEqual([m for m, _ in client.calls], ["Switch.GetStatus"])
+            self.assertEqual(list(self.root.iterdir()), [self.root / "dist"])
 
     def test_tampered_release_is_rejected_before_configuration_changes(self):
         client=FakeClient()
@@ -324,10 +532,37 @@ class InstallerTests(unittest.TestCase):
 
     def test_backup_must_succeed_before_any_write_or_cleanup(self):
         client = FakeClient()
-        with mock.patch.object(Path, "write_text", side_effect=OSError("backup failed")):
+        with mock.patch.object(installer, "save_backup", side_effect=OSError("backup failed")):
             with self.assertRaisesRegex(OSError, "backup failed"):
                 installer.install(client, client.info, [])
         self.assertEqual([m for m, _ in client.calls], ["Switch.GetStatus", "Switch.GetConfig"])
+
+    def test_retries_do_not_replace_previous_backups(self):
+        client = FakeClient()
+        with mock.patch.object(installer.time, "strftime", return_value="20261213_100000"):
+            for attempt in range(3):
+                client.native["auto_off_delay"] = 100 + attempt
+                client.fail_once["Switch.SetConfig"] = RuntimeError("write rejected")
+                with self.assertRaisesRegex(RuntimeError, "write rejected"):
+                    installer.install(client, client.info, [])
+        backups = list(self.root.glob("shelly_config_backup*.json"))
+        delays = [json.loads(p.read_text(encoding="utf-8"))["switch"]["auto_off_delay"] for p in backups]
+        self.assertEqual(sorted(delays), [100, 101, 102])
+
+    def test_check_locates_existing_id_and_install_leaves_it_alone(self):
+        for option, expected in (("--check", 0), ("--install", 1)):
+            with self.subTest(option=option):
+                client = FakeClient()
+                client.scripts = [{"id": 1, "name": "E-bike Smart Charge", "running": True}]
+                with mock.patch.object(installer, "Client", return_value=client), \
+                        contextlib.redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(installer.main(["--host", "plug.invalid", option]), expected)
+                self.assertIn("ID 1", output.getvalue())
+                self.assertIn("docs/manual.html", output.getvalue())
+                self.assertEqual([m for m, _ in client.calls], [
+                    "Shelly.GetDeviceInfo", "Shelly.ListMethods", "Matter.GetConfig",
+                    "Switch.GetStatus", "Script.List"])
+                self.assertEqual(list(self.root.iterdir()), [self.root / "dist"])
 
     def test_first_write_rejected_or_reply_lost_only_requests_off(self):
         for applied in (False, True):
@@ -418,6 +653,19 @@ class InstallerTests(unittest.TestCase):
                    if name in {"Switch.Set", "Script.SetConfig", "Script.Stop"}]
         self.assertIn(("Script.SetConfig", {"id": 7, "config": {"enable": False}}), cleanup)
         self.assertIn(("Script.Stop", {"id": 7}), cleanup)
+
+    def test_all_unconfirmed_operations_are_named_without_masking_original_error(self):
+        client = FakeClient()
+        original = RuntimeError("start rejected")
+        client.fail_once["Script.Start"] = original
+        for name in ("Switch.Set", "Script.SetConfig", "Script.Stop"):
+            client.fail_once[name] = TimeoutError(name)
+        with contextlib.redirect_stderr(io.StringIO()) as errors:
+            with self.assertRaises(RuntimeError) as caught:
+                installer.install(client, client.info, [])
+        self.assertIs(caught.exception, original)
+        self.assertIn("Unconfirmed operations: Switch.Set, Script.SetConfig, Script.Stop", errors.getvalue())
+        self.assertFalse((self.root / "installation_receipt.json").exists())
 
 
 if __name__ == "__main__":

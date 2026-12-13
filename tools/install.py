@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local installer, Python 3.9+, no external dependencies.
 
+python tools/install.py --version
 python tools/install.py --host 192.168.33.1 --check
 python tools/install.py --host 192.168.33.1 --install
 
@@ -22,7 +23,9 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = {"S3PL-30110EU"}
 NAME = "E-bike Smart Charge"
-INSTALLER_VERSION = "1.0.0-rc.3"
+INSTALLER_VERSION = "1.0.0-rc.4"
+INSTALLER_LABEL = f"{NAME} installer {INSTALLER_VERSION}"
+SCRIPT_PATH = "dist/Ebike_Smart_Charge.js"
 
 # Shelly.GetDeviceInfo and Shelly.ListMethods have already succeeded by the
 # time this inventory is checked. Include the RPCs needed for cleanup, too.
@@ -31,6 +34,10 @@ REQUIRED_METHODS = frozenset({
     "Script.List", "Script.Create", "Script.PutCode", "Script.GetCode",
     "Script.Start", "Script.GetStatus", "Script.SetConfig", "Script.Stop",
 })
+UI_ASSETS = (
+    "ui", "style", "client?part=0", "client?part=1", "client?part=2", "client?part=3",
+    "client?asset=icon180-v1", "client?asset=icon192-v1", "client?asset=manifest-v1",
+)
 
 
 class SHA256Digest(urllib.request.HTTPDigestAuthHandler):
@@ -79,7 +86,7 @@ class Client:
 
 
 def utf8_chunks(text, limit=1024):
-    """Chunks of at most 1024 bytes, preserving UTF-8 character boundaries."""
+    """Split at UTF-8 character boundaries within the requested byte limit."""
     chunk, size = [], 0
     for char in text:
         width = len(char.encode("utf-8"))
@@ -99,6 +106,8 @@ def version_tuple(version):
 
 def check(client):
     info = client.rpc("Shelly.GetDeviceInfo")
+    if not isinstance(info, dict) or not isinstance(info.get("model"), str) or not isinstance(info.get("ver"), str):
+        raise RuntimeError("Cannot confirm the device model and firmware.")
     if info.get("model") not in MODELS:
         raise RuntimeError("Unsupported model: " + str(info.get("model")) + ". Shelly Plug M Gen3 EU is required.")
     if version_tuple(info.get("ver")) < (2, 2, 0):
@@ -113,38 +122,103 @@ def check(client):
     if missing:
         raise RuntimeError("Missing required RPC methods: " + ", ".join(missing)
                            + ". Check permissions, Matter and firmware in the Shelly interface.")
-    if "Matter.GetConfig" in methods and client.rpc("Matter.GetConfig").get("enable"):
-        raise RuntimeError("Matter is enabled. Review existing integrations before disabling it in the Shelly interface, then restart if required.")
+    if "Matter.GetConfig" in methods:
+        matter = client.rpc("Matter.GetConfig")
+        if not isinstance(matter, dict) or type(matter.get("enable")) is not bool:
+            raise RuntimeError("Cannot confirm the Matter configuration.")
+        if matter["enable"]:
+            raise RuntimeError("Matter is enabled. Review existing integrations before disabling it in the Shelly interface, then restart if required.")
     status = client.rpc("Switch.GetStatus", {"id": 0})
-    if "aenergy" not in status or "total" not in status["aenergy"] or "apower" not in status:
+    if not isinstance(status, dict) or type(status.get("output")) is not bool:
+        raise RuntimeError("Cannot confirm the relay state.")
+    if not isinstance(status.get("aenergy"), dict) or "total" not in status["aenergy"] or "apower" not in status:
         raise RuntimeError("Power or energy measurements unavailable.")
-    scripts = client.rpc("Script.List").get("scripts", [])
+    listing = client.rpc("Script.List")
+    scripts = listing.get("scripts") if isinstance(listing, dict) else None
+    if not isinstance(scripts, list) or not all(
+        isinstance(s, dict) and type(s.get("id")) is int and s["id"] > 0
+        and isinstance(s.get("name"), str) and type(s.get("running")) is bool
+        for s in scripts
+    ):
+        raise RuntimeError("Invalid response from Script.List. Check the existing scripts.")
+    print(INSTALLER_LABEL)
     print("Device:", info.get("model"), "— firmware", info.get("ver"))
     print("Relay:", "ON" if status.get("output") else "OFF")
     print("Existing scripts:", len(scripts), "— existing scripts will not be overwritten.")
+    for script in scripts:
+        if script["name"] == NAME:
+            print(f"{NAME} already exists with ID {script['id']}. Keep this ID. See docs/manual.html, section 11.")
     return info, scripts
+
+
+def load_manifest():
+    manifest = json.loads((ROOT / "dist" / "manifest.json").read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("version"), str):
+        raise RuntimeError("Invalid release manifest. Extract the complete release again.")
+    return manifest
+
+
+def load_code():
+    """Verify the exact file bytes before making changes to the plug."""
+    raw = (ROOT / SCRIPT_PATH).read_bytes()
+    manifest = load_manifest()
+    files = manifest.get("files")
+    expected = files.get(SCRIPT_PATH) if isinstance(files, dict) else None
+    if (not raw or len(raw) >= 65535 or not isinstance(expected, dict)
+            or len(raw) != expected.get("bytes") or hashlib.sha256(raw).hexdigest() != expected.get("sha256")):
+        raise RuntimeError("Script integrity check failed. Download the complete release again.")
+    return raw.decode("utf-8"), manifest["version"]
+
+
+def save_backup(info, native):
+    """Reserve a new file even when several attempts happen in the same second."""
+    data = {"device": {"model": info["model"], "ver": info.get("ver")}, "switch": native}
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    attempt = 0
+    while True:
+        suffix = "" if not attempt else f"_{stamp}_{attempt}"
+        path = ROOT / f"shelly_config_backup{suffix}.json"
+        try:
+            with path.open("x", encoding="utf-8") as file:
+                json.dump(data, file, ensure_ascii=False, indent=2)
+                file.write("\n")
+            return path
+        except FileExistsError:
+            attempt += 1
+
+
+def upload_and_verify(client, sid, code):
+    """Check each cumulative byte count, then read back the entire script before startup."""
+    size = 0
+    for i, piece in enumerate(utf8_chunks(code)):
+        size += len(piece.encode("utf-8"))
+        result = client.rpc("Script.PutCode", {"id": sid, "code": piece, "append": i > 0})
+        if not isinstance(result, dict) or type(result.get("len")) is not int or result["len"] != size:
+            raise RuntimeError("Uploaded code length does not match the file.")
+    offset = 0
+    for piece in utf8_chunks(code, 2048):
+        length = len(piece.encode("utf-8"))
+        part = client.rpc("Script.GetCode", {"id": sid, "offset": offset, "len": length})
+        offset += length
+        if (not isinstance(part, dict) or part.get("data") != piece
+                or type(part.get("left")) is not int or part["left"] != size - offset):
+            raise RuntimeError("Device code readback does not match the release. Startup cancelled.")
 
 
 def install(client, info, scripts):
     if any(s.get("name") == NAME for s in scripts):
-        raise RuntimeError("E-bike Smart Charge is already installed. Use the existing page; follow the manual to update.")
+        raise RuntimeError("E-bike Smart Charge is already installed. Use the existing page. See docs/manual.html, section 11 for updates.")
     if any(s.get("running") for s in scripts):
         raise RuntimeError("Other scripts are running. Review their purpose before dedicating this plug to the charger.")
-    if client.rpc("Switch.GetStatus", {"id": 0}).get("output"):
+    status = client.rpc("Switch.GetStatus", {"id": 0})
+    if not isinstance(status, dict) or status.get("output") is not False:
         raise RuntimeError("Switch the plug off and physically disconnect the charger before installation.")
-    source = ROOT / "dist" / "Ebike_Smart_Charge.js"
-    code = source.read_text(encoding="utf-8")
-    raw = code.encode("utf-8")
-    manifest = json.loads((ROOT / "dist" / "manifest.json").read_text(encoding="utf-8"))
-    expected = manifest["files"]["dist/Ebike_Smart_Charge.js"]
-    if len(raw) >= 65535 or len(raw) != expected["bytes"] or hashlib.sha256(raw).hexdigest() != expected["sha256"]:
-        raise RuntimeError("Script integrity check failed. Download the complete release again.")
+    code, controller_version = load_code()
     native = client.rpc("Switch.GetConfig", {"id": 0})
-    backup = ROOT / "shelly_config_backup.json"
-    if backup.exists():
-        backup = ROOT / ("shelly_config_backup_" + time.strftime("%Y%m%d_%H%M%S") + ".json")
-    backup.write_text(json.dumps({"device": {"model":info["model"],"ver":info.get("ver")},
-        "switch":native}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if not isinstance(native, dict) or type(native.get("id")) is not int or native["id"] != 0:
+        raise RuntimeError("Cannot confirm the configuration of output 0. Installation cancelled.")
+    backup = save_backup(info, native)
+    print("Previous output settings saved in", backup.name)
     safe = {"initial_state":"off","auto_on":False,"auto_off":True,"auto_off_delay":60}
     if "autorecover_voltage_errors" in native:
         safe["autorecover_voltage_errors"] = False
@@ -152,58 +226,53 @@ def install(client, info, scripts):
     try:
         # A dropped response does not imply the first write was rejected.
         client.rpc("Switch.SetConfig", {"id":0,"config":safe})
-        sid = client.rpc("Script.Create", {"name":NAME})["id"]
+        created = client.rpc("Script.Create", {"name": NAME})
+        new_id = created.get("id") if isinstance(created, dict) else None
+        if type(new_id) is not int or new_id <= 0 or any(s.get("id") == new_id for s in scripts):
+            raise RuntimeError("Script.Create did not return a valid new script ID.")
+        sid = new_id
         print("Uploading code to script", sid, "...")
-        for i, piece in enumerate(utf8_chunks(code)):
-            result = client.rpc("Script.PutCode", {"id":sid,"code":piece,"append":i > 0})
-        if result.get("len") != len(code.encode("utf-8")):
-            raise RuntimeError("Uploaded code length does not match the file.")
-        offset = 0
-        while offset < len(raw):
-            end = min(offset+2048,len(raw))
-            while end < len(raw) and raw[end] & 0xc0 == 0x80:
-                end -= 1
-            part = client.rpc("Script.GetCode", {"id":sid,"offset":offset,"len":end-offset})
-            if part.get("data", "").encode("utf-8") != raw[offset:end]:
-                raise RuntimeError("Device code readback does not match the release.")
-            offset = end
-        if part.get("left") != 0:
-            raise RuntimeError("Unexpected trailing code on the device.")
+        upload_and_verify(client, sid, code)
         client.rpc("Script.Start", {"id":sid})
         endpoint = "/script/" + str(sid) + "/api"
         current = None
         for _ in range(16):
             time.sleep(0.5)
             script_status = client.rpc("Script.GetStatus", {"id":sid})
-            if not script_status.get("running") or script_status.get("errors"):
+            if not isinstance(script_status, dict):
+                raise RuntimeError("Cannot confirm the script status.")
+            if script_status.get("running") is not True or script_status.get("errors"):
                 raise RuntimeError("Script not running: " + str(script_status.get("errors")))
             current = client.request(endpoint)
+            if not isinstance(current, dict):
+                raise RuntimeError("Invalid response from the dashboard.")
             if current.get("state") == "fault":
                 raise RuntimeError(current.get("message", "Startup error"))
-            if current.get("ready"):
+            if current.get("ready") is True:
                 break
-        if not current or not current.get("ready") or current.get("relay") is not False:
+        if not current or current.get("ready") is not True or current.get("relay") is not False:
             raise RuntimeError("Service not ready or OFF not confirmed.")
         # Exercise every resource, then check the runtime under a complete UI load.
-        for asset in ("ui", "style", "client?part=0", "client?part=1", "client?part=2", "client?part=3", "client?asset=icon180-v1", "client?asset=icon192-v1", "client?asset=manifest-v1"):
+        for asset in UI_ASSETS:
             with client.opener.open(client.base+"/script/"+str(sid)+"/"+asset, timeout=12) as r:
                 if r.status != 200 or not r.read():
                     raise RuntimeError("UI asset unavailable: " + asset)
         diag = client.rpc("Script.GetStatus", {"id":sid})
-        if not diag.get("running") or diag.get("errors"):
+        if not isinstance(diag, dict) or diag.get("running") is not True or diag.get("errors"):
             raise RuntimeError("Runtime error while loading the interface.")
         client.rpc("Script.SetConfig", {"id":sid,"config":{"enable":True}})
         url = client.base+"/script/"+str(sid)+"/ui"
         receipt = {"model":info["model"],"firmware":info.get("ver"),"script_id":sid,
             "dashboard":url,"running":diag.get("running"),"mem_used":diag.get("mem_used"),
             "mem_peak":diag.get("mem_peak"),"mem_free":diag.get("mem_free"),
-            "version":INSTALLER_VERSION,"controller_version":manifest.get("version")}
+            "version":INSTALLER_VERSION,"controller_version":controller_version,
+            "code_readback_verified":True}
         (ROOT / "installation_receipt.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8")
         print("Installation complete. No charging session started.")
         print("Open:",url)
         print("Script memory:", {k:receipt[k] for k in ("mem_used","mem_peak","mem_free")})
         print("Settings: check battery and charger labels before enabling charging.")
-    except Exception:
+    except (Exception, KeyboardInterrupt):
         # Preserve the new script for diagnostics; never delete existing scripts.
         failures = []
         cleanup = [("Switch.Set", {"id":0,"on":False})]
@@ -213,10 +282,11 @@ def install(client, info, scripts):
         for method, params in cleanup:
             try:
                 client.rpc(method, params)
-            except Exception:
+            except (Exception, KeyboardInterrupt):
                 failures.append(method)
         if failures:
-            print("Cannot verify the final state: leave the charger disconnected.",file=sys.stderr)
+            print("Cannot verify the final state. Leave the charger disconnected. "
+                  "Unconfirmed operations: " + ", ".join(failures), file=sys.stderr)
         if sid is not None:
             print("Installation incomplete. Script kept for diagnostics, ID:",sid,file=sys.stderr)
         else:
@@ -229,10 +299,15 @@ def main(argv=None):
     p = argparse.ArgumentParser(description="Install E-bike Smart Charge on a plug on the local network.")
     p.add_argument("--host",default="192.168.33.1",help="Plug IP address (default 192.168.33.1)")
     group = p.add_mutually_exclusive_group(required=True)
+    group.add_argument("--version", action="store_true", help="Show installer and bundled controller versions offline")
     group.add_argument("--check",action="store_true",help="Check compatibility without changing the plug")
     group.add_argument("--install",action="store_true",help="Create the script and enable service startup")
     args = p.parse_args(argv)
     try:
+        if args.version:
+            print(INSTALLER_LABEL)
+            print("Bundled controller", load_manifest()["version"])
+            return 0
         client = Client(args.host)
         info, scripts = check(client)
         if args.install:
@@ -240,6 +315,9 @@ def main(argv=None):
         else:
             print("Check complete. No configuration changed.")
         return 0
+    except KeyboardInterrupt:
+        print("Interrupted. Check the plug before retrying.", file=sys.stderr)
+        return 130
     except (OSError,ValueError,RuntimeError,KeyError) as exc:
         print("ERROR:",str(exc),file=sys.stderr)
         return 1

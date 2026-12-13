@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.0-rc.4 · 13 December 2026
+
+Use the rc.4 ZIP for new installations. Existing users can keep their installed dashboard. The controller, interface, electrical protection settings and saved data formats are unchanged from 1.0.0-rc.2.
+
+- `--version` shows both versions offline. `--check` reports an existing E-bike Smart Charge ID and points to the same-ID update guide.
+- Installation stops if the relay state, output configuration or script list cannot be confirmed. A missing, invalid or reused script ID cannot receive uploads or cleanup commands.
+- Each attempt keeps its own backup, even when several attempts happen within one second.
+- The installer checks the original file bytes, every upload count and every block read back before startup. The receipt records successful code verification.
+- Ctrl+C during installation triggers the same recovery attempts as an error. The installer names any unconfirmed commands and keeps the original error visible.
+- Offline tests now exercise the full packaged script, malformed replies, interrupted installations and missing dashboard resources.
+
 ## 1.0.0-rc.3 · 13 December 2026
 
 This update is for new installations. If your dashboard already works, keep the installed script and your settings. The controller and dashboard are byte-for-byte identical to 1.0.0-rc.2.
@@ -9,7 +20,7 @@ This update is for new installations. If your dashboard already works, keep the 
 - The manual explains how to inspect an incomplete installation. The local receipt records the installer and controller versions separately.
 - Offline tests cover missing operations, a malformed list, backup errors and lost replies. No charging behaviour, electrical protection limits or saved data formats changed.
 
-Use the rc.3 ZIP for new installations. Earlier packages remain available for reference.
+This installer has been superseded by rc.4. Earlier packages remain available for reference.
 
 ## 1.0.0-rc.2
 

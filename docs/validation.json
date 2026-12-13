@@ -1,9 +1,9 @@
 {
-  "version": "1.0.0-rc.3",
+  "version": "1.0.0-rc.4",
   "controller_version": "1.0.0-rc.2",
   "controller_icon_release_tests": 61,
   "ui_assertions": 364,
-  "installer_and_packaging_tests": 26,
+  "installer_and_packaging_tests": 41,
   "result": "PASS",
   "hardware_test_of_this_public_binary": false,
   "files": {

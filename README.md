@@ -6,16 +6,18 @@ E-bike Smart Charge runs directly on a compatible Shelly plug. Choose a target, 
 
 ![E-bike Smart Charge icon](ui/assets/icon-192.png)
 
-**Release candidate 1.0.0-rc.3 · Installer update**
+**Release candidate 1.0.0-rc.4 · Installer update**
 
-Already using the dashboard? **No reinstall is needed.** The plug still shows 1.0.0-rc.2 because its controller is unchanged. For new installations, rc.3 checks that the plug supports every required command before writing settings and attempts to turn the relay off if the first write fails.
+Already using the dashboard? **No reinstall is needed.** The plug still shows 1.0.0-rc.2 because its controller is unchanged.
+
+For new installations, rc.4 checks that the relay is off and the script ID is new, keeps a separate backup for each attempt and verifies every block of code. If you interrupt an installation with Ctrl+C after changes begin, it attempts to turn the relay off and reports any recovery steps it could not confirm.
 
 The English public build has been tested in simulation. A preceding controller build was checked on Plug M Gen3 EU with firmware 2.2.0. Observe the first real charge.
 
 ## Start here
 
 - [Live English website](https://ddn93.github.io/e-bike-smart-charge/) · [Online picture guide](https://ddn93.github.io/e-bike-smart-charge/quick-start.html) · [Interactive simulated demo](https://ddn93.github.io/e-bike-smart-charge/demo.html)
-- [Download the complete 1.0.0-rc.3 ZIP](https://github.com/DDN93/e-bike-smart-charge/releases/download/v1.0.0-rc.3/e-bike-smart-charge-1.0.0-rc.3.zip) · [Release notes](https://github.com/DDN93/e-bike-smart-charge/releases/tag/v1.0.0-rc.3)
+- [Download the complete 1.0.0-rc.4 ZIP](https://github.com/DDN93/e-bike-smart-charge/releases/download/v1.0.0-rc.4/e-bike-smart-charge-1.0.0-rc.4.zip) · [Release notes](https://github.com/DDN93/e-bike-smart-charge/releases/tag/v1.0.0-rc.4)
 - [Picture guide](docs/quick-start.md): numbered screenshots and a short sequence for each operation.
 - [User manual](docs/manual.md): installation, battery setup, daily use, direct Wi-Fi and updates.
 - [Offline demo](preview.html): download the repository or release ZIP, then open this file in a browser. GitHub displays HTML source rather than running it.
@@ -49,14 +51,21 @@ This first public release accepts **Shelly Plug M Gen3 EU, model `S3PL-30110EU`*
 
 ## Quick installation
 
-For a new installation, physically disconnect the charger and switch the relay off. Extract the complete ZIP and connect to the plug on your local network. Run the first command and review its result before running the second.
+Extract the complete ZIP. Use Python 3.9 or later. No third-party packages are needed. To check the installer and bundled controller versions offline, run `python tools/install.py --version`.
+
+For a new installation, physically disconnect the charger and switch the relay off. Connect to the plug on your local network. Replace the direct Wi-Fi address below with the plug’s actual IP if you use a home network.
 
 ```sh
 python tools/install.py --host 192.168.33.1 --check
+```
+
+Continue only if the check succeeds, the relay shows OFF and the plug has no existing E-bike Smart Charge script. If the check reports an existing ID, keep it and see [section 11 of the manual](docs/manual.md#11-update-while-keeping-your-settings).
+
+```sh
 python tools/install.py --host 192.168.33.1 --install
 ```
 
-Use the actual plug IP on a home LAN. Python 3.9+ is required; no third-party packages are needed. The installer asks for the existing local password if necessary, creates a new script, verifies code readback, checks all web resources and enables service startup. It does not start a charging session or configure Wi-Fi passwords.
+The installer asks for the existing local password if necessary, creates a new script, verifies code readback, checks all web resources and enables service startup. It does not start a charging session or configure Wi-Fi passwords.
 
 Open the exact dashboard URL printed by the installer, then set the values from **your own** battery and charger labels. Initial values are examples and are not confirmed. See the [manual](docs/manual.md) for browser-only installation and same-ID updates.
 
